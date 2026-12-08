@@ -34,6 +34,7 @@
   const rateInput = document.getElementById("val-required-return");
   const rateSlider = document.getElementById("val-required-return-slider");
   const resetRBtn = document.getElementById("val-reset-r-btn");
+  const valShareBtn = document.getElementById("val-share-btn");
   const benchmarksEl = document.getElementById("val-benchmarks");
   const toggleRawBtn = document.getElementById("val-toggle-raw-btn");
   const rawCardEl = document.getElementById("val-raw-card");
@@ -250,6 +251,7 @@
 
     resetEditsBtn.hidden = !state.isEdited;
     resetRBtn.hidden = Math.abs(state.r - DEFAULT_R) < 0.0005;
+    syncValuationUrl();
     renderBenchmarks(rep);
     renderGaapCheckBar(rep);
     renderRawNumbersTable(rep);
@@ -958,8 +960,41 @@
     if (state.report) renderValuation();
   }
 
+  function buildValuationShareUrl() {
+    const url = new URL(window.location.href);
+    url.pathname = "/";
+    url.search = "";
+    url.searchParams.set("tab", "valuation");
+    if (state.report && state.report.symbol) {
+      url.searchParams.set("symbol", state.report.symbol);
+      const rPct = Number((state.r * 100).toFixed(2));
+      if (Math.abs(rPct - 10) >= 0.01) {
+        url.searchParams.set("r", String(rPct));
+      }
+      if (state.epsBasis === "gaap_ratio" || state.epsBasis === "deduct_sbc") {
+        url.searchParams.set("basis", state.epsBasis);
+      }
+    }
+    return url.toString();
+  }
+
+  function syncValuationUrl() {
+    const valPanel = document.getElementById("panel-valuation");
+    if (!valPanel || valPanel.hidden) return;
+    const shareUrl = buildValuationShareUrl();
+    const parsed = new URL(shareUrl);
+    window.history.replaceState(null, "", parsed.pathname + parsed.search);
+    if (state.report && state.report.symbol) {
+      document.title = `${state.report.symbol} — Penman Valuation | Market Indicators`;
+    } else {
+      document.title = "Valuation | Market Indicators";
+    }
+  }
+
+  window.syncValuationUrl = syncValuationUrl;
+
   /* ---------------- Fetch Valuation Data ---------------- */
-  async function loadValuation(symbol) {
+  async function loadValuation(symbol, initialOverrides) {
     const sym = (symbol || "").trim().toUpperCase();
     if (!sym) return;
 
@@ -980,9 +1015,17 @@
       }
 
       state.report = data;
-      state.r = DEFAULT_R;
-      rateInput.value = "10.0";
-      if (rateSlider) rateSlider.value = "10";
+      const overrideR = initialOverrides && initialOverrides.rPct;
+      const startRPct =
+        typeof overrideR === "number" && !Number.isNaN(overrideR) && overrideR >= 1 && overrideR <= 50
+          ? overrideR
+          : 10.0;
+      state.r = startRPct / 100;
+      rateInput.value = Number(startRPct.toFixed(2)).toString();
+      if (rateSlider) {
+        const clamped = Math.max(Number(rateSlider.min), Math.min(Number(rateSlider.max), startRPct));
+        rateSlider.value = String(clamped);
+      }
       state.eps1 = data.forecasts[0].eps;
       state.dps1 = data.forecasts[0].dps;
       state.eps2 = data.forecasts[1].eps;
@@ -990,8 +1033,19 @@
       state.epsBasis = "street";
       state.isEdited = false;
 
+      if (data.name) {
+        searchInput.value = `${data.symbol} — ${data.name}`;
+        clearBtn.hidden = false;
+      }
+
       showState("results");
-      renderValuation();
+
+      const overrideBasis = initialOverrides && initialOverrides.basis;
+      if (overrideBasis === "gaap_ratio" || overrideBasis === "deduct_sbc") {
+        applyEpsBasis(overrideBasis);
+      } else {
+        renderValuation();
+      }
     } catch {
       if (reqId !== state.valSeq) return;
       showState("error", "Network error", "Could not reach /api/valuation. Check your connection and try again.");
@@ -1148,6 +1202,20 @@
     setRequiredReturnPct(10.0, true);
   });
 
+  if (valShareBtn) {
+    valShareBtn.addEventListener("click", () => {
+      const shareStr = buildValuationShareUrl();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(shareStr).then(() => {
+          valShareBtn.textContent = "Link Copied!";
+          setTimeout(() => {
+            valShareBtn.textContent = "Copy Share Link";
+          }, 1800);
+        });
+      }
+    });
+  }
+
   if (toggleRawBtn) {
     toggleRawBtn.addEventListener("click", () => {
       setRawTableVisibility(!state.showRawTable);
@@ -1190,5 +1258,21 @@
       loadValuation("CSCO");
       window.scrollTo({ top: 0, behavior: "smooth" });
     });
+  }
+
+  // Deep-link initialization: e.g. /?tab=valuation&symbol=MOG-A&r=11.5&basis=deduct_sbc
+  const urlParams = new URLSearchParams(window.location.search);
+  const paramTab = (urlParams.get("tab") || "").trim().toLowerCase();
+  const paramSymbol = (urlParams.get("symbol") || "").trim().toUpperCase();
+  if (paramSymbol && paramSymbol !== "SP500" && (paramTab === "valuation" || !paramTab)) {
+    const rawR = parseFloat(urlParams.get("r") || "");
+    const rPct = !Number.isNaN(rawR) ? (rawR > 0 && rawR < 1 ? rawR * 100 : rawR) : 10.0;
+    const basis = (urlParams.get("basis") || "").trim().toLowerCase();
+    if (window.activateAppTab) {
+      window.activateAppTab("valuation", { skipUrlSync: true });
+    }
+    searchInput.value = paramSymbol;
+    clearBtn.hidden = false;
+    loadValuation(paramSymbol, { rPct, basis });
   }
 })();

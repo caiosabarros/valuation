@@ -41,6 +41,7 @@
   const searchInput = document.getElementById("equity-search");
   const clearSearchBtn = document.getElementById("clear-search-btn");
   const searchDropdown = document.getElementById("search-results");
+  const sharePbBtn = document.getElementById("share-pb-btn");
   const resetSp500Btn = document.getElementById("reset-sp500-btn");
 
   const chartEl = document.getElementById("pb-chart");
@@ -53,19 +54,40 @@
 
   const chart = new window.PBLineChart(chartEl, tooltipEl);
 
-  /* ---------------- Tabs ---------------- */
-  function activateTab(tabName) {
+  /* ---------------- Tabs & Shared Navigation Helper ---------------- */
+  const VALID_TABS = new Set(["indicators", "valuation", "overview", "watchlist", "about"]);
+
+  function activateTab(tabName, options) {
+    const target = VALID_TABS.has(tabName) ? tabName : "indicators";
     for (const btn of tabButtons) {
-      const isMatch = btn.dataset.tab === tabName;
+      const isMatch = btn.dataset.tab === target;
       btn.classList.toggle("is-active", isMatch);
       btn.setAttribute("aria-selected", String(isMatch));
     }
     for (const panel of tabPanels) {
-      const isMatch = panel.id === `panel-${tabName}`;
+      const isMatch = panel.id === `panel-${target}`;
       panel.classList.toggle("is-active", isMatch);
       panel.hidden = !isMatch;
     }
+
+    const skipUrlSync = options && options.skipUrlSync;
+    if (!skipUrlSync) {
+      if (target === "indicators") {
+        window.history.replaceState(null, "", "/");
+        document.title =
+          state.symbol === DEFAULT_SYMBOL
+            ? "Indicators — Price-to-Book Tracker"
+            : `${state.symbol} P/B Ratio | Market Indicators`;
+      } else if (target === "valuation" && window.syncValuationUrl) {
+        window.syncValuationUrl();
+      } else {
+        window.history.replaceState(null, "", `/?tab=${encodeURIComponent(target)}`);
+        document.title = `${target.charAt(0).toUpperCase() + target.slice(1)} | Market Indicators`;
+      }
+    }
   }
+
+  window.activateAppTab = activateTab;
 
   for (const btn of tabButtons) {
     btn.addEventListener("click", () => activateTab(btn.dataset.tab));
@@ -121,6 +143,7 @@
     const reqId = ++state.pbRequestSeq;
 
     resetSp500Btn.hidden = symbol === DEFAULT_SYMBOL;
+    if (sharePbBtn) sharePbBtn.hidden = symbol === DEFAULT_SYMBOL;
     updateRangeButtons();
     setLoading(
       true,
@@ -309,10 +332,34 @@
     searchInput.focus();
   });
 
+  if (sharePbBtn) {
+    sharePbBtn.addEventListener("click", () => {
+      const url = new URL(window.location.href);
+      url.pathname = "/";
+      url.search = "";
+      url.searchParams.set("tab", "indicators");
+      url.searchParams.set("symbol", state.symbol);
+      if (state.years !== DEFAULT_YEARS) {
+        url.searchParams.set("years", String(state.years));
+      }
+      const shareStr = url.toString();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(shareStr).then(() => {
+          sharePbBtn.textContent = "Link Copied!";
+          setTimeout(() => {
+            sharePbBtn.textContent = "Copy Share Link";
+          }, 1800);
+        });
+      }
+    });
+  }
+
   resetSp500Btn.addEventListener("click", () => {
     searchInput.value = "";
     clearSearchBtn.hidden = true;
     closeDropdown();
+    window.history.replaceState(null, "", "/");
+    document.title = "Indicators — Price-to-Book Tracker";
     loadPB(DEFAULT_SYMBOL, state.years);
   });
 
@@ -331,6 +378,28 @@
     });
   }
 
-  // Initial load: always start with the S&P 500 default graph
-  loadPB(DEFAULT_SYMBOL, DEFAULT_YEARS);
+  // Initial load: inspect URL params for deep links, otherwise default to Indicators (S&P 500)
+  const initParams = new URLSearchParams(window.location.search);
+  const initTabRaw = (initParams.get("tab") || "").trim().toLowerCase();
+  const initSymbol = (initParams.get("symbol") || "").trim().toUpperCase();
+  const initYearsRaw = parseInt(initParams.get("years") || "", 10);
+  const initYears = [5, 10, 15].includes(initYearsRaw) ? initYearsRaw : DEFAULT_YEARS;
+
+  if (initTabRaw === "indicators" && initSymbol && initSymbol !== DEFAULT_SYMBOL) {
+    activateTab("indicators", { skipUrlSync: true });
+    searchInput.value = initSymbol;
+    clearSearchBtn.hidden = false;
+    document.title = `${initSymbol} P/B Ratio | Market Indicators`;
+    loadPB(initSymbol, initYears);
+  } else {
+    // Always preload S&P 500 on Indicators tab so switching back shows it immediately
+    loadPB(DEFAULT_SYMBOL, initTabRaw === "indicators" ? initYears : DEFAULT_YEARS);
+
+    if (initTabRaw && VALID_TABS.has(initTabRaw) && initTabRaw !== "indicators") {
+      activateTab(initTabRaw, { skipUrlSync: true });
+    } else if (!initTabRaw && initSymbol && initSymbol !== DEFAULT_SYMBOL) {
+      // Short share URL like /?symbol=MOG-A opens Valuation directly
+      activateTab("valuation", { skipUrlSync: true });
+    }
+  }
 })();
