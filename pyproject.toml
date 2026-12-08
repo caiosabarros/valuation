@@ -1,0 +1,9 @@
+[project]
+name = "indicators"
+version = "0.1.0"
+description = "Simple, provider-agnostic Price-to-Book (P/B) ratio tracker with vanilla JS frontend and Python serverless backend."
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+dev = []

@@ -1,0 +1,19 @@
+# Isolated local runtime & virtual environment (never pushed to GitHub or Vercel)
+.tools/
+.venv/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Local environment secrets & Vercel CLI state
+.env
+.env.*
+!.env.example
+.vercel/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db

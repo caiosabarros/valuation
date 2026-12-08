@@ -1,0 +1,4 @@
+# Production runtime dependencies for Vercel Python serverless functions.
+# The default backend uses Python's standard library only (zero third-party runtime deps)
+# for fast cold starts and maximum portability.
+# Add any provider-specific SDKs here if you plug in a new provider.

@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Indicators — Price-to-Book Tracker</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <div class="brand">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span class="brand-name">Market Indicators</span>
+        </div>
+
+        <nav class="tab-menu" role="tablist" aria-label="Main navigation">
+          <button
+            id="tab-btn-indicators"
+            class="tab-btn is-active"
+            role="tab"
+            type="button"
+            aria-selected="true"
+            aria-controls="panel-indicators"
+            data-tab="indicators"
+          >
+            Indicators
+          </button>
+          <button
+            id="tab-btn-valuation"
+            class="tab-btn"
+            role="tab"
+            type="button"
+            aria-selected="false"
+            aria-controls="panel-valuation"
+            data-tab="valuation"
+          >
+            Valuation
+          </button>
+          <button
+            id="tab-btn-overview"
+            class="tab-btn"
+            role="tab"
+            type="button"
+            aria-selected="false"
+            aria-controls="panel-overview"
+            data-tab="overview"
+          >
+            Overview
+          </button>
+          <button
+            id="tab-btn-watchlist"
+            class="tab-btn"
+            role="tab"
+            type="button"
+            aria-selected="false"
+            aria-controls="panel-watchlist"
+            data-tab="watchlist"
+          >
+            Watchlist
+          </button>
+          <button
+            id="tab-btn-about"
+            class="tab-btn"
+            role="tab"
+            type="button"
+            aria-selected="false"
+            aria-controls="panel-about"
+            data-tab="about"
+          >
+            About
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container main-content">
+      <!-- INDICATORS TAB -->
+      <section
+        id="panel-indicators"
+        class="tab-panel is-active"
+        role="tabpanel"
+        aria-labelledby="tab-btn-indicators"
+      >
+        <div class="controls-bar">
+          <div class="title-group">
+            <p class="eyebrow">Valuation Indicator</p>
+            <div class="title-row">
+              <h1 id="series-title">S&amp;P 500 Index</h1>
+              <span id="series-badge" class="badge">SP500</span>
+            </div>
+            <p class="subtitle">Historical Price-to-Book (P/B) Ratio</p>
+          </div>
+
+          <div class="search-controls">
+            <div class="search-box" id="search-box">
+              <label class="sr-only" for="equity-search">Search equity ticker or company</label>
+              <svg class="search-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.75" />
+                <path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+              </svg>
+              <input
+                id="equity-search"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="Search equity (e.g., AAPL, Microsoft)..."
+                aria-expanded="false"
+                aria-autocomplete="list"
+                aria-controls="search-results"
+              />
+              <button
+                id="clear-search-btn"
+                class="icon-btn"
+                type="button"
+                aria-label="Clear search"
+                hidden
+              >
+                &times;
+              </button>
+              <ul id="search-results" class="search-dropdown" role="listbox" hidden></ul>
+            </div>
+
+            <button id="reset-sp500-btn" class="btn-secondary" type="button" hidden>
+              Reset to S&amp;P 500
+            </button>
+          </div>
+        </div>
+
+        <div class="stats-grid" aria-live="polite">
+          <div class="stat-card">
+            <span class="stat-label">Latest P/B</span>
+            <strong id="stat-latest" class="stat-value">—</strong>
+            <span id="stat-latest-date" class="stat-meta">&nbsp;</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label" id="stat-avg-label">10Y Average</span>
+            <strong id="stat-avg" class="stat-value">—</strong>
+            <span class="stat-meta">Mean across period</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Period Low</span>
+            <strong id="stat-min" class="stat-value">—</strong>
+            <span id="stat-min-date" class="stat-meta">&nbsp;</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Period High</span>
+            <strong id="stat-max" class="stat-value">—</strong>
+            <span id="stat-max-date" class="stat-meta">&nbsp;</span>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-header">
+            <div class="chart-legend">
+              <span class="legend-item">
+                <span class="legend-swatch swatch-line"></span>
+                P/B Ratio
+              </span>
+              <span class="legend-item">
+                <span class="legend-swatch swatch-avg"></span>
+                Period Average
+              </span>
+            </div>
+
+            <div class="range-group" role="group" aria-label="Timeframe">
+              <button class="range-btn" type="button" data-years="5">5Y</button>
+              <button class="range-btn is-active" type="button" data-years="10">10Y</button>
+              <button class="range-btn" type="button" data-years="15">15Y</button>
+            </div>
+          </div>
+
+          <div class="chart-stage" id="chart-stage">
+            <div id="chart-loading" class="chart-overlay" hidden>
+              <div class="spinner" aria-hidden="true"></div>
+              <p id="loading-text">Loading P/B history…</p>
+            </div>
+
+            <div id="chart-message" class="chart-overlay chart-message" hidden>
+              <p id="chart-message-title" class="message-title"></p>
+              <p id="chart-message-body" class="message-body"></p>
+            </div>
+
+            <div id="pb-chart" class="chart-canvas" aria-label="Price-to-Book ratio chart"></div>
+            <div id="chart-tooltip" class="chart-tooltip" hidden></div>
+          </div>
+
+          <div class="chart-footer">
+            <span id="series-notes">Loading data source…</span>
+            <span id="series-provider" class="provider-pill"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- VALUATION TAB (PENMAN CHAPTER 3) -->
+      <section
+        id="panel-valuation"
+        class="tab-panel"
+        role="tabpanel"
+        aria-labelledby="tab-btn-valuation"
+        hidden
+      >
+        <div class="controls-bar">
+          <div class="title-group">
+            <p class="eyebrow">Accounting for Value &middot; Chapter 3</p>
+            <div class="title-row">
+              <h1 id="val-title">Challenge the Market Price</h1>
+              <span id="val-badge" class="badge" hidden></span>
+            </div>
+            <p class="subtitle">
+              Anchor on Book Value &amp; near-term earnings forecasts to isolate Speculative Growth and implied growth rate (g)
+            </p>
+          </div>
+
+          <div class="search-controls">
+            <div class="search-box" id="val-search-box">
+              <label class="sr-only" for="val-equity-search">Search equity to value</label>
+              <svg class="search-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.75" />
+                <path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+              </svg>
+              <input
+                id="val-equity-search"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="Search security (e.g., AAPL, NKE, CSCO)..."
+                aria-expanded="false"
+                aria-autocomplete="list"
+                aria-controls="val-search-results"
+              />
+              <button
+                id="val-clear-search-btn"
+                class="icon-btn"
+                type="button"
+                aria-label="Clear security search"
+                hidden
+              >
+                &times;
+              </button>
+              <ul id="val-search-results" class="search-dropdown" role="listbox" hidden></ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="quick-picks" aria-label="Example equities">
+          <span class="quick-picks-label">Examples:</span>
+          <button class="chip-btn" type="button" data-val-symbol="CSCO">CSCO</button>
+          <button class="chip-btn" type="button" data-val-symbol="NKE">NKE</button>
+          <button class="chip-btn" type="button" data-val-symbol="JPM">JPM</button>
+          <button class="chip-btn" type="button" data-val-symbol="AAPL">AAPL</button>
+          <button class="chip-btn" type="button" data-val-symbol="MSFT">MSFT</button>
+        </div>
+
+        <div id="val-empty" class="val-state-card">
+          <p class="message-title">Search for a US equity above to run Penman's Chapter 3 reverse-engineering model</p>
+          <p class="message-body">
+            Fetches 3 years of historical BPS, EPS &amp; DPS plus 2-year forward analyst consensus estimates to separate
+            no-growth fundamental value from speculative growth and solve for the market's implied growth rate (g).
+          </p>
+        </div>
+
+        <div id="val-loading" class="val-state-card" hidden>
+          <div class="spinner" aria-hidden="true"></div>
+          <p id="val-loading-text" class="message-body">Fetching historical filings and forward estimates…</p>
+        </div>
+
+        <div id="val-error" class="val-state-card val-error-card" hidden>
+          <p id="val-error-title" class="message-title">Unable to run valuation</p>
+          <p id="val-error-body" class="message-body"></p>
+        </div>
+
+        <div id="val-results" hidden>
+          <div class="assumption-card">
+            <div class="assumption-bar">
+              <div class="assumption-info">
+                <label class="assumption-label" for="val-required-return">
+                  Required Rate of Return (r)
+                </label>
+                <span class="assumption-hint">Default 10.0% — adjust to recalculate valuation, speculative growth, and implied g</span>
+              </div>
+
+              <div class="assumption-controls">
+                <input
+                  id="val-required-return-slider"
+                  class="rate-slider"
+                  type="range"
+                  min="5"
+                  max="18"
+                  step="0.25"
+                  value="10"
+                  aria-label="Required rate of return slider"
+                />
+                <div class="rate-input-wrap">
+                  <input
+                    id="val-required-return"
+                    type="number"
+                    min="1"
+                    max="50"
+                    step="0.1"
+                    value="10.0"
+                  />
+                  <span class="rate-suffix">%</span>
+                </div>
+                <button id="val-reset-r-btn" class="btn-secondary btn-compact" type="button" hidden>
+                  Reset to 10%
+                </button>
+                <button
+                  id="val-toggle-raw-btn"
+                  class="btn-secondary btn-compact"
+                  type="button"
+                  aria-expanded="false"
+                  aria-controls="val-raw-card"
+                >
+                  Show Raw Numbers &amp; Sources
+                </button>
+              </div>
+            </div>
+
+            <div id="val-benchmarks" class="benchmarks-strip" aria-label="Penman reference benchmarks"></div>
+          </div>
+
+          <div id="val-raw-card" class="panel-card raw-card" hidden>
+            <div class="panel-card-header">
+              <div>
+                <h2>Raw Computation Inputs &amp; Verifiable Sources</h2>
+                <span class="panel-hint">
+                  Exact BPS, EPS, DPS &amp; price inputs for running Penman Chapter 3 yourself — click any source to verify
+                </span>
+              </div>
+              <button id="val-copy-csv-btn" class="btn-secondary btn-compact" type="button">
+                Copy CSV
+              </button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table compact-table raw-table" id="val-raw-table"></table>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-card">
+              <span class="stat-label">Current Market Price (P<sub>0</sub>)</span>
+              <strong id="val-stat-price" class="stat-value">—</strong>
+              <span id="val-stat-price-date" class="stat-meta">&nbsp;</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">No-Growth Value (V<sub>0</sub><sup>NG</sup>)</span>
+              <strong id="val-stat-nogrowth" class="stat-value">—</strong>
+              <span class="stat-meta">Anchor B<sub>0</sub> + PV(RE, g = 0)</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Speculative Growth (P<sub>0</sub> &minus; V<sub>0</sub><sup>NG</sup>)</span>
+              <strong id="val-stat-spec" class="stat-value">—</strong>
+              <span id="val-stat-spec-pct" class="stat-meta">&nbsp;</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Implied Growth Rate (g)</span>
+              <strong id="val-stat-g" class="stat-value">—</strong>
+              <span id="val-stat-g-meta" class="stat-meta">Perpetual RE growth after Y2</span>
+            </div>
+          </div>
+
+          <div id="val-g-warning" class="info-banner" hidden></div>
+
+          <div id="val-gaap-bar" class="gaap-bar" hidden>
+            <div class="gaap-bar-main">
+              <div class="gaap-bar-top">
+                <span id="val-gaap-pill" class="gaap-pill"></span>
+                <span id="val-gaap-metrics" class="gaap-metrics"></span>
+              </div>
+              <p id="val-gaap-summary" class="gaap-summary"></p>
+            </div>
+            <div id="val-basis-controls" class="basis-toggle-group" role="group" aria-label="Forecast EPS basis"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-card-header">
+              <h2>Market Price Decomposition</h2>
+              <span class="panel-hint">How much of P<sub>0</sub> is anchored vs. speculative growth</span>
+            </div>
+            <div class="decomp-body">
+              <div id="val-decomp-bar" class="decomp-bar" aria-label="Market price decomposition bar"></div>
+              <div id="val-decomp-legend" class="decomp-legend"></div>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-card-header">
+              <div>
+                <h2>Pro Forma Residual Earnings Schedule</h2>
+                <span class="panel-hint">Historical 3Y (SEC 10-K &amp; Yahoo) + editable 2Y forward forecasts (clean surplus: B<sub>t</sub> = B<sub>t&minus;1</sub> + EPS<sub>t</sub> &minus; DPS<sub>t</sub>)</span>
+              </div>
+              <button id="val-reset-edits-btn" class="btn-secondary btn-compact" type="button" hidden>
+                Reset Forecasts
+              </button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table" id="val-proforma-table"></table>
+            </div>
+            <div id="val-quarterly-strip" class="quarterly-strip" hidden></div>
+          </div>
+
+          <div class="two-col-grid">
+            <div class="panel-card">
+              <div class="panel-card-header">
+                <h2>Valuation Breakdown</h2>
+                <span class="panel-hint" id="val-formula-r">at r = 10.0%</span>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table compact-table" id="val-breakdown-table"></table>
+              </div>
+              <div id="val-implied-path" class="implied-path" hidden></div>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-card-header">
+                <h2>Sensitivity to Required Return (r)</h2>
+                <span class="panel-hint">How r shifts V<sub>0</sub><sup>NG</sup>, Speculative Growth &amp; implied g</span>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table compact-table" id="val-sensitivity-table"></table>
+              </div>
+            </div>
+          </div>
+
+          <div class="chart-footer val-footer">
+            <span id="val-notes"></span>
+            <span id="val-provider" class="provider-pill"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- PLACEHOLDER TAB: OVERVIEW -->
+      <section
+        id="panel-overview"
+        class="tab-panel"
+        role="tabpanel"
+        aria-labelledby="tab-btn-overview"
+        hidden
+      >
+        <div class="placeholder-card">
+          <p class="eyebrow">Coming Soon</p>
+          <h2>Market Overview</h2>
+          <p>
+            Placeholder tab ready for future macro snapshots, index comparisons, and valuation
+            summaries across asset classes.
+          </p>
+        </div>
+      </section>
+
+      <!-- PLACEHOLDER TAB: WATCHLIST -->
+      <section
+        id="panel-watchlist"
+        class="tab-panel"
+        role="tabpanel"
+        aria-labelledby="tab-btn-watchlist"
+        hidden
+      >
+        <div class="placeholder-card">
+          <p class="eyebrow">Coming Soon</p>
+          <h2>Equity Watchlist</h2>
+          <p>
+            Placeholder tab ready for tracking saved tickers, target P/B thresholds, and side-by-side
+            historical valuation alerts.
+          </p>
+        </div>
+      </section>
+
+      <!-- ABOUT TAB -->
+      <section
+        id="panel-about"
+        class="tab-panel"
+        role="tabpanel"
+        aria-labelledby="tab-btn-about"
+        hidden
+      >
+        <div class="about-stack">
+          <!-- Owner / Project Header -->
+          <div class="panel-card about-hero">
+            <div class="owner-row">
+              <div class="owner-avatar" aria-hidden="true">CB</div>
+              <div class="owner-meta">
+                <p class="eyebrow">About This Project</p>
+                <h1 class="about-title">Market Indicators &amp; Fundamental Valuation</h1>
+                <p class="about-lead">
+                  Created and maintained by <strong>Caio Barros</strong> as an open, transparent tool for
+                  tracking long-term valuation multiples and challenging stock prices with real accounting fundamentals —
+                  built entirely on free, verifiable public data with zero black-box assumptions.
+                </p>
+                <div class="owner-links">
+                  <a
+                    class="owner-pill"
+                    href="https://www.linkedin.com/in/caiosabarros/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    LinkedIn &#8599;
+                  </a>
+                  <a
+                    class="owner-pill"
+                    href="https://github.com/caiosabarros/caiosabarros"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    GitHub &#8599;
+                  </a>
+                  <span class="owner-pill owner-pill-muted">Vanilla JS &middot; Python &middot; Provider-Agnostic</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Stephen H. Penman & Book Credit -->
+          <div class="panel-card about-section">
+            <div class="panel-card-header">
+              <div>
+                <p class="eyebrow">Methodology &amp; Attribution</p>
+                <h2>Grounded in Stephen H. Penman's <em>Accounting for Value</em></h2>
+              </div>
+              <span class="badge">Chapter 3</span>
+            </div>
+            <div class="about-body">
+              <p>
+                The <strong>Valuation</strong> tab directly implements the framework from
+                <strong>Stephen H. Penman</strong>, <em>Accounting for Value</em> (Columbia Business School Publishing, 2011)
+                — specifically <strong>Chapter 3: "Challenging Market Prices with Fundamentals."</strong>
+              </p>
+              <p>
+                Instead of guessing 10-year cash flows and terminal multiples like a traditional DCF, Penman reverses the
+                problem: <strong>anchor on what you already know</strong> (current Book Value from the balance sheet plus
+                near-term 2-year earnings forecasts), separate out the <strong>Value of Speculative Growth</strong> baked
+                into the market price, and solve for the <strong>implied long-term growth rate (g)</strong> the market is
+                implicitly demanding.
+              </p>
+              <blockquote class="about-quote">
+                "Beware of paying too much for growth. Anchor on what you know rather than speculation, and use valuation
+                models to reverse-engineer the market price to challenge the growth expectations embedded in it."
+                <footer>— Core thesis of Penman, <em>Accounting for Value</em>, Chapter 3 (illustrated with case studies on General Electric &amp; Cisco Systems)</footer>
+              </blockquote>
+            </div>
+          </div>
+
+          <!-- Formulas Under the Hood -->
+          <div class="panel-card about-section">
+            <div class="panel-card-header">
+              <div>
+                <p class="eyebrow">Under the Hood</p>
+                <h2>Exact Valuation Formulas</h2>
+              </div>
+              <span class="panel-hint">2-Year Explicit Horizon &middot; Clean-Surplus Accounting</span>
+            </div>
+            <div class="about-body">
+              <div class="formula-grid">
+                <div class="formula-card">
+                  <span class="formula-step">1. Clean-Surplus Book Value</span>
+                  <code class="formula-eq">B<sub>t</sub> = B<sub>t&minus;1</sub> + EPS<sub>t</sub> &minus; DPS<sub>t</sub></code>
+                  <p>Retained earnings add to book value per share each year while dividends distribute capital back to shareholders.</p>
+                </div>
+
+                <div class="formula-card">
+                  <span class="formula-step">2. Residual Earnings (RE)</span>
+                  <code class="formula-eq">RE<sub>t</sub> = EPS<sub>t</sub> &minus; (r &times; B<sub>t&minus;1</sub>)</code>
+                  <p>Profit earned <em>above</em> the investors' required return (r) on beginning equity capital. Value is created only when ROCE &gt; r.</p>
+                </div>
+
+                <div class="formula-card">
+                  <span class="formula-step">3. No-Growth Value (g = 0 after Year 2)</span>
+                  <code class="formula-eq">V<sub>0</sub><sup>NG</sup> = B<sub>0</sub> + RE<sub>1</sub>/(1+r) + RE<sub>2</sub>/(r(1+r))</code>
+                  <p>What the stock is worth if Year 2 residual earnings persist forever with zero further growth (combining PV(RE<sub>2</sub>) and continuing value RE<sub>2</sub> / [r(1+r)<sup>2</sup>]).</p>
+                </div>
+
+                <div class="formula-card">
+                  <span class="formula-step">4. Speculative Growth &amp; Implied g</span>
+                  <code class="formula-eq">Spec. Growth = P<sub>0</sub> &minus; V<sub>0</sub><sup>NG</sup></code>
+                  <code class="formula-eq">g = r &minus; RE<sub>2</sub> / [(P<sub>0</sub> &minus; B<sub>0</sub> &minus; RE<sub>1</sub>/(1+r))(1+r)]</code>
+                  <p>Any excess market price above V<sub>0</sub><sup>NG</sup> is speculative growth. Solving for g reveals the perpetual RE growth rate required to justify P<sub>0</sub>.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Worked Numerical Example -->
+          <div class="panel-card about-section">
+            <div class="panel-card-header">
+              <div>
+                <p class="eyebrow">Step-by-Step Walkthrough</p>
+                <h2>Worked Example: Challenging a $50 Market Price</h2>
+              </div>
+              <button class="btn-secondary btn-compact" type="button" id="about-try-csco-btn">
+                Try Live on Cisco (CSCO) &rarr;
+              </button>
+            </div>
+            <div class="about-body">
+              <p>
+                Modeled on Penman's Chapter 3 reverse-engineering exercises (such as his discussions of <strong>General Electric</strong>
+                and <strong>Cisco</strong>), suppose a mature business trades at <strong>P<sub>0</sub> = $50.00</strong> with
+                anchor book value <strong>B<sub>0</sub> = $10.00</strong> and an investor's required return of <strong>r = 10.0%</strong>:
+              </p>
+
+              <div class="table-wrap about-table-wrap">
+                <table class="data-table compact-table">
+                  <thead>
+                    <tr>
+                      <th>Metric</th>
+                      <th>Year 0 (Anchor)</th>
+                      <th class="col-forecast">Year 1 (Est.)</th>
+                      <th class="col-forecast">Year 2 (Est.)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>Book Value / Share (B<sub>t</sub>)</td>
+                      <td>$10.00</td>
+                      <td class="col-forecast">$11.60</td>
+                      <td class="col-forecast">$13.60</td>
+                    </tr>
+                    <tr>
+                      <td>Forecast EPS</td>
+                      <td>—</td>
+                      <td class="col-forecast">$2.20</td>
+                      <td class="col-forecast">$2.66</td>
+                    </tr>
+                    <tr>
+                      <td>Forecast DPS</td>
+                      <td>—</td>
+                      <td class="col-forecast">$0.60</td>
+                      <td class="col-forecast">$0.66</td>
+                    </tr>
+                    <tr>
+                      <td>Capital Charge (10% &times; B<sub>t&minus;1</sub>)</td>
+                      <td>—</td>
+                      <td class="col-forecast">$1.00</td>
+                      <td class="col-forecast">$1.16</td>
+                    </tr>
+                    <tr class="row-emphasis">
+                      <td>Residual Earnings (RE<sub>t</sub>)</td>
+                      <td>—</td>
+                      <td class="col-forecast">$1.20</td>
+                      <td class="col-forecast">$1.50</td>
+                    </tr>
+                    <tr>
+                      <td>PV of Residual Earnings (at 10%)</td>
+                      <td>—</td>
+                      <td class="col-forecast">$1.09</td>
+                      <td class="col-forecast">$1.24</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="example-summary-grid">
+                <div class="example-step">
+                  <span class="stat-label">1. Continuing Value (g = 0)</span>
+                  <strong>$12.40</strong>
+                  <span class="stat-meta">($1.50 / 0.10) &divide; 1.10<sup>2</sup></span>
+                </div>
+                <div class="example-step">
+                  <span class="stat-label">2. No-Growth Value (V<sub>0</sub><sup>NG</sup>)</span>
+                  <strong>$24.73</strong>
+                  <span class="stat-meta">$10.00 + $1.09 + $1.24 + $12.40</span>
+                </div>
+                <div class="example-step">
+                  <span class="stat-label">3. Speculative Growth</span>
+                  <strong class="val-warn">+$25.27</strong>
+                  <span class="stat-meta">50.5% of the $50.00 price</span>
+                </div>
+                <div class="example-step">
+                  <span class="stat-label">4. Implied Growth Rate (g)</span>
+                  <strong class="val-warn">6.50%</strong>
+                  <span class="stat-meta">vs. ~4–5% US nominal GDP</span>
+                </div>
+              </div>
+
+              <p class="example-takeaway">
+                <strong>How Penman interprets this:</strong> As Penman demonstrates with General Electric in Chapter 3,
+                no company can perpetually outgrow the economy's long-run nominal GDP rate (~4%–5%). Paying $50.00 here
+                means half the stock price ($25.27) is speculative growth requiring <strong>6.50% annual residual earnings growth forever</strong>
+                — a clear signal to challenge whether the business's competitive advantage can truly sustain that pace.
+              </p>
+            </div>
+          </div>
+
+          <!-- Data Sources & Architecture -->
+          <div class="panel-card about-section">
+            <div class="panel-card-header">
+              <div>
+                <p class="eyebrow">Transparency &amp; Architecture</p>
+                <h2>Where Every Number Comes From</h2>
+              </div>
+              <span class="panel-hint">100% Free Public Data &middot; Clickable Audit Trail</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table compact-table raw-table">
+                <thead>
+                  <tr>
+                    <th class="col-left">Data Point</th>
+                    <th class="col-left">Source</th>
+                    <th class="col-left">Basis &amp; Notes</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="col-left"><strong>Historical BPS &amp; Diluted EPS</strong></td>
+                    <td class="col-left">SEC EDGAR XBRL (<code>data.sec.gov</code>)</td>
+                    <td class="raw-detail">Strictly US GAAP from Form 10-K/10-Q filings, automatically split-adjusted with direct links to each SEC filing index.</td>
+                  </tr>
+                  <tr>
+                    <td class="col-left"><strong>Share Prices, Splits &amp; Dividends</strong></td>
+                    <td class="col-left">Yahoo Finance Chart API</td>
+                    <td class="raw-detail">Latest close / regular market price, weekly 10–15Y price history, split events, historical cash DPS, and live 10Y Treasury yield (<code>^TNX</code>).</td>
+                  </tr>
+                  <tr>
+                    <td class="col-left"><strong>2-Year Forward EPS &amp; Quarterly Consensus</strong></td>
+                    <td class="col-left">Nasdaq Analyst Consensus (Zacks)</td>
+                    <td class="raw-detail">Wall Street consensus EPS forecasts (often Non-GAAP / Street). Automatically cross-checked against SEC TTM GAAP EPS and 10-K Stock-Based Compensation (SBC) with 1-click GAAP adjustment toggles.</td>
+                  </tr>
+                  <tr>
+                    <td class="col-left"><strong>S&amp;P 500 Historical P/B Ratio</strong></td>
+                    <td class="col-left">Yahoo Finance (<code>^GSPC</code>) + S&amp;P Dow Jones + BlackRock iShares (<code>IVV</code>)</td>
+                    <td class="raw-detail">Weekly S&amp;P 500 index level divided by S&amp;P Dow Jones historical book value per share, calibrated to live iShares Core S&amp;P 500 ETF P/B.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <p class="about-disclaimer">
+            <strong>Disclaimer:</strong> This website is built strictly for educational and personal financial research.
+            Data is aggregated automatically from public free sources and may contain filing lags or taxonomy edge cases —
+            always verify critical numbers using the clickable source links provided. Nothing here constitutes investment advice.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <script src="/chart.js" defer></script>
+    <script src="/app.js" defer></script>
+    <script src="/valuation.js" defer></script>
+  </body>
+</html>
