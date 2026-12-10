@@ -389,12 +389,16 @@
 
       const coords = this.items.map((item, idx) => {
         const x = xOf(idx);
+        const b0Val = typeof item.b0 === "number" ? item.b0 : 0;
         if (this.mode === "percent") {
           const rawAnchoredPct = item.price > 0 ? (item.noGrowthValue / item.price) * 100 : 0;
           const anchoredClamped = Math.max(0, Math.min(100, rawAnchoredPct));
+          const rawBookPct = item.price > 0 ? (b0Val / item.price) * 100 : 0;
+          const bookClamped = Math.max(0, Math.min(anchoredClamped, rawBookPct));
           return {
             x,
             yBottom: baseY,
+            yBook: yOf(bookClamped),
             ySplit: yOf(anchoredClamped),
             yTop: yOf(100),
             isDiscount: item.speculativeGrowthValue < 0,
@@ -404,9 +408,11 @@
 
         const priceVal = Math.max(0, item.price);
         const anchoredVal = Math.max(0, Math.min(priceVal, item.noGrowthValue));
+        const bookVal = Math.max(0, Math.min(anchoredVal, b0Val));
         return {
           x,
           yBottom: baseY,
+          yBook: yOf(bookVal),
           ySplit: yOf(anchoredVal),
           yTop: yOf(priceVal),
           yNgExact: yOf(Math.max(0, item.noGrowthValue)),
@@ -415,15 +421,25 @@
         };
       });
 
-      // Build full-filled bottom polygon (Anchored No-Growth Value)
+      // Layer 1 (Bottom): Book Value (B0) — dark slate/black
+      const bookLine = coords
+        .map((c, i) => `${i === 0 ? "M" : "L"}${c.x.toFixed(2)},${c.yBook.toFixed(2)}`)
+        .join(" ");
+      const bookArea =
+        `${bookLine} L${coords[n - 1].x.toFixed(2)},${baseY.toFixed(2)} ` +
+        `L${coords[0].x.toFixed(2)},${baseY.toFixed(2)} Z`;
+
+      // Layer 2 (Middle): No-Growth Residual Earnings (V0^NG - B0) — blue
       const splitLine = coords
         .map((c, i) => `${i === 0 ? "M" : "L"}${c.x.toFixed(2)},${c.ySplit.toFixed(2)}`)
         .join(" ");
-      const anchoredArea =
-        `${splitLine} L${coords[n - 1].x.toFixed(2)},${baseY.toFixed(2)} ` +
-        `L${coords[0].x.toFixed(2)},${baseY.toFixed(2)} Z`;
+      const bookReverse = [...coords]
+        .reverse()
+        .map((c) => `L${c.x.toFixed(2)},${c.yBook.toFixed(2)}`)
+        .join(" ");
+      const reArea = `${splitLine} ${bookReverse} Z`;
 
-      // Build full-filled top polygon (Speculative Growth)
+      // Layer 3 (Top): Speculative Growth (P0 - V0^NG) — amber
       const topForward = coords
         .map((c, i) => `${i === 0 ? "M" : "L"}${c.x.toFixed(2)},${c.yTop.toFixed(2)}`)
         .join(" ");
@@ -433,10 +449,17 @@
         .join(" ");
       const specArea = `${topForward} ${splitReverse} Z`;
 
-      // Two full-filled contrasting areas
+      // Three full-filled contrasting areas matching the Market Price Decomposition bar
       svg.appendChild(
         el("path", {
-          d: anchoredArea,
+          d: bookArea,
+          fill: "#0f172a",
+          "fill-opacity": "0.88",
+        })
+      );
+      svg.appendChild(
+        el("path", {
+          d: reArea,
           fill: "#2563eb",
           "fill-opacity": "0.84",
         })
@@ -487,7 +510,16 @@
       }
       svg.appendChild(gridGroup);
 
-      // Clean white boundary stroke between Anchored & Speculative areas
+      // Subtle white boundary between Book Value & No-Growth RE, plus crisp boundary before Speculative Growth
+      svg.appendChild(
+        el("path", {
+          d: bookLine,
+          fill: "none",
+          stroke: "rgba(255,255,255,0.65)",
+          "stroke-width": "1.25",
+          "stroke-linejoin": "round",
+        })
+      );
       svg.appendChild(
         el("path", {
           d: splitLine,
@@ -615,7 +647,10 @@
         focusDot.setAttribute("visibility", "visible");
 
         const d = best.item;
-        const ngPct = d.price > 0 ? ((d.noGrowthValue / d.price) * 100).toFixed(1) : "0.0";
+        const b0 = typeof d.b0 === "number" ? d.b0 : 0;
+        const reVal = d.noGrowthValue - b0;
+        const b0Pct = d.price > 0 ? ((b0 / d.price) * 100).toFixed(1) : "0.0";
+        const rePct = d.price > 0 ? ((reVal / d.price) * 100).toFixed(1) : "0.0";
         const specPct = d.price > 0 ? ((d.speculativeGrowthValue / d.price) * 100).toFixed(1) : "0.0";
         const gLabel =
           typeof d.impliedGrowthRate === "number"
@@ -631,8 +666,9 @@
         this.tooltip.innerHTML =
           `<div class="tt-date">${d.label} &middot; ${d.date} (${basisLabel})</div>` +
           `<div class="tt-pb">Price ${fmtUsd(d.price)}</div>` +
-          `<div class="tt-sub"><span style="color:#93c5fd">&#9632;</span> Anchored V<sub>0</sub><sup>NG</sup>: ${fmtUsd(d.noGrowthValue)} (${ngPct}%)</div>` +
-          `<div class="tt-sub"><span style="color:#fcd34d">&#9632;</span> ${
+          `<div class="tt-sub"><span style="color:#94a3b8">&#9632;</span> Book Value (B<sub>0</sub>): ${fmtUsd(b0)} (${b0Pct}%)</div>` +
+          `<div class="tt-sub"><span style="color:#60a5fa">&#9632;</span> No-Growth RE: ${fmtUsd(reVal)} (${rePct}%) &middot; V<sub>0</sub><sup>NG</sup> ${fmtUsd(d.noGrowthValue)}</div>` +
+          `<div class="tt-sub"><span style="color:#fbbf24">&#9632;</span> ${
             d.speculativeGrowthValue < 0 ? "Discount" : "Speculative"
           }: ${fmtUsd(d.speculativeGrowthValue, true)} (${specPct}%)</div>` +
           `<div class="tt-sub">Implied g: <strong>${gLabel}</strong></div>`;

@@ -495,6 +495,7 @@
         label: pt.label,
         date: pt.date,
         price: pt.price,
+        b0: pt.b0,
         noGrowthValue: calc.noGrowthValue,
         speculativeGrowthValue: calc.speculativeGrowth,
         speculativeGrowthPct: calc.specGrowthPct,
