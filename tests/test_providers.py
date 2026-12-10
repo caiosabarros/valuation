@@ -14,7 +14,7 @@ if API_DIR not in sys.path:
     sys.path.insert(0, API_DIR)
 
 from _providers import PBDataPoint, PBSeries, ProviderError, get_provider  # noqa: E402
-from _providers.base import ForecastYear, HistoricalYear, ValuationInputs  # noqa: E402
+from _providers.base import ForecastYear, HistoricalTimelinePoint, HistoricalYear, ValuationInputs  # noqa: E402
 from _providers.penman import build_penman_report, calculate_penman_ch3  # noqa: E402
 from _providers.sec_yahoo import (  # noqa: E402
     build_bvps_records,
@@ -325,6 +325,10 @@ class TestPenmanChapter3Valuation(unittest.TestCase):
                 ForecastYear("FY2026E", "Dec 2026", eps=3.0, dps=1.0),
                 ForecastYear("FY2027E", "Dec 2027", eps=4.2, dps=1.2),
             ],
+            historical_timeline=[
+                HistoricalTimelinePoint("FY2024", "2024-12-31", 40.0, 9.0, 2.7, 0.9, 3.0, 1.0, False, "mixed"),
+                HistoricalTimelinePoint("Today", "2026-12-07", 57.27, 10.0, 3.0, 1.0, 4.2, 1.2, True, "forecast"),
+            ],
         )
 
         class FakeProvider:
@@ -336,6 +340,9 @@ class TestPenmanChapter3Valuation(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertAlmostEqual(payload["valuation"]["impliedGrowthRate"], 0.04, places=3)
         self.assertGreaterEqual(len(payload["sensitivity"]), 5)
+        self.assertEqual(len(payload["historicalDecomposition"]), 2)
+        self.assertEqual(payload["historicalDecomposition"][-1]["label"], "Today")
+        self.assertAlmostEqual(payload["historicalDecomposition"][-1]["noGrowthValue"], 39.09, places=2)
         self.assertIn("s-maxage", cache)
 
     def test_sec_filing_url_and_source_refs(self) -> None:

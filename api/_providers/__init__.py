@@ -14,6 +14,7 @@ from typing import Type
 from .base import (
     ForecastYear,
     GaapCheck,
+    HistoricalTimelinePoint,
     HistoricalYear,
     PBDataPoint,
     PBProvider,
@@ -54,6 +55,7 @@ __all__ = [
     "DEFAULT_PROVIDER",
     "ForecastYear",
     "GaapCheck",
+    "HistoricalTimelinePoint",
     "HistoricalYear",
     "PBDataPoint",
     "PBProvider",

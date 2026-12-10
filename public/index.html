@@ -390,6 +390,50 @@
             </div>
           </div>
 
+          <div class="panel-card" id="val-history-card">
+            <div class="panel-card-header">
+              <div>
+                <h2>Historical Value vs. Speculative Growth</h2>
+                <span id="val-history-summary" class="panel-hint">Up to 10-year composition at your selected hurdle rate (r)</span>
+              </div>
+
+              <div class="range-group" role="group" aria-label="Timeline chart display mode">
+                <button class="range-btn is-active" type="button" data-history-mode="percent">% of Price</button>
+                <button class="range-btn" type="button" data-history-mode="dollars">$ per Share</button>
+              </div>
+            </div>
+
+            <div class="history-legend-row">
+              <span class="legend-item">
+                <span class="decomp-dot seg-hist-anchored"></span>
+                Anchored No-Growth Value (V<sub>0</sub><sup>NG</sup>)
+              </span>
+              <span class="legend-item">
+                <span class="decomp-dot seg-hist-spec"></span>
+                Speculative Growth (P<sub>0</sub> &minus; V<sub>0</sub><sup>NG</sup>)
+              </span>
+              <span id="val-history-span" class="history-span-meta"></span>
+            </div>
+
+            <div class="chart-stage history-stage" id="val-history-stage">
+              <div id="val-history-empty" class="chart-overlay chart-message" hidden>
+                <p class="message-title">Insufficient multi-year history</p>
+                <p id="val-history-empty-body" class="message-body">
+                  At least 2 annual SEC 10-K periods are needed to draw a historical composition timeline.
+                </p>
+              </div>
+              <div id="val-history-chart" class="chart-canvas" aria-label="Historical anchored versus speculative value timeline"></div>
+              <div id="val-history-tooltip" class="chart-tooltip" hidden></div>
+            </div>
+
+            <div class="chart-footer">
+              <span>
+                Historical fiscal year-ends apply Penman's 2-year no-growth formula at your active hurdle rate (r) using
+                realized subsequent SEC 10-K earnings &amp; dividends; &ldquo;Today&rdquo; uses live market price and forward forecasts.
+              </span>
+            </div>
+          </div>
+
           <div class="panel-card">
             <div class="panel-card-header">
               <div>
@@ -935,7 +979,7 @@
                 <div class="rule-card">
                   <h3>Valuation Tab (Penman Chapter 3)</h3>
                   <ul class="rule-list">
-                    <li><strong>Historical window:</strong> Up to the <strong>last 3 completed fiscal years</strong> (SEC <code>10-K</code> / <code>20-F</code>) for BPS, EPS, and DPS, anchored on the latest completed fiscal year-end B<sub>0</sub> so clean surplus aligns cleanly with Forward Year 1 without double-counting mid-year quarters.</li>
+                    <li><strong>Historical window:</strong> Up to the <strong>last 3 completed fiscal years</strong> in the Pro Forma table (plus up to <strong>10 years</strong> of annual <code>10-K</code> filings to plot the <em>Historical Value vs. Speculative Growth</em> area timeline), anchored on the latest completed fiscal year-end B<sub>0</sub> so clean surplus aligns cleanly with Forward Year 1 without double-counting mid-year quarters.</li>
                     <li><strong>Forward window:</strong> <strong>2 full forward fiscal years</strong> (<code>FY+1E</code>, <code>FY+2E</code>) of analyst consensus EPS + up to <strong>4 upcoming quarters</strong> as reference.</li>
                     <li><strong>GAAP vs. Non-GAAP check:</strong> Compares the <strong>last 4 reported quarters</strong> of Street actual EPS against matching SEC TTM GAAP EPS, plus trailing 10-K after-tax SBC/share.</li>
                     <li><strong>Companies 1–2 years post-IPO:</strong> Works automatically once at least <strong>1 annual 10-K/20-F</strong> is filed — the table shows 1 or 2 historical columns instead of 3 and runs the full 2-year forward model. If analyst coverage is missing, it falls back to trailing 10-K EPS (labeled editable).</li>

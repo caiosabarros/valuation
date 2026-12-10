@@ -202,8 +202,38 @@ def build_penman_report(
             }
         )
 
+    # Compute 10-year historical Penman decomposition timeline (anchored vs. speculative share over time)
+    historical_decomposition: list[dict[str, Any]] = []
+    for pt in inputs.historical_timeline:
+        pt_val = calculate_penman_ch3(
+            current_price=pt.price,
+            b0=pt.b0,
+            eps1=pt.eps1,
+            dps1=pt.dps1,
+            eps2=pt.eps2,
+            dps2=pt.dps2,
+            required_return=required_return,
+        )
+        ng_pct = (pt_val["noGrowthValue"] / pt.price) if pt.price > 0 else None
+        historical_decomposition.append(
+            {
+                "label": pt.label,
+                "date": pt.date,
+                "price": _r2(pt.price),
+                "b0": _r2(pt.b0),
+                "noGrowthValue": pt_val["noGrowthValue"],
+                "noGrowthPct": _r4(ng_pct),
+                "speculativeGrowthValue": pt_val["speculativeGrowthValue"],
+                "speculativeGrowthPct": pt_val["speculativeGrowthPct"],
+                "impliedGrowthRate": pt_val["impliedGrowthRate"],
+                "isCurrent": pt.is_current,
+                "basis": pt.basis,
+            }
+        )
+
     payload = inputs.to_dict()
     payload["historical"] = hist_dicts
     payload["valuation"] = valuation
     payload["sensitivity"] = sensitivity
+    payload["historicalDecomposition"] = historical_decomposition
     return payload

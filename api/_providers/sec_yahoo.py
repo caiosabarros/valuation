@@ -18,6 +18,7 @@ from typing import Any
 from .base import (
     ForecastYear,
     GaapCheck,
+    HistoricalTimelinePoint,
     HistoricalYear,
     PBDataPoint,
     PBProvider,
@@ -42,8 +43,8 @@ YAHOO_SEARCH_URL = (
     "?q={query}&quotesCount={limit}&newsCount=0"
 )
 YAHOO_VALUATION_URLS = (
-    "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?range=6y&interval=1mo&events=div,splits",
-    "https://query2.finance.yahoo.com/v8/finance/chart/{symbol}?range=6y&interval=1mo&events=div,splits",
+    "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?range=10y&interval=1wk&events=div,splits",
+    "https://query2.finance.yahoo.com/v8/finance/chart/{symbol}?range=10y&interval=1wk&events=div,splits",
 )
 NASDAQ_FORECAST_URL = "https://api.nasdaq.com/api/analyst/{symbol}/earnings-forecast"
 NASDAQ_SURPRISE_URL = "https://api.nasdaq.com/api/company/{symbol}/earnings-surprise"
@@ -1266,7 +1267,7 @@ class SecYahooProvider(PBProvider):
 
     def _fetch_yahoo_quote_dividends_splits(
         self, symbol: str
-    ) -> tuple[float, date, list[tuple[date, float]], list[tuple[date, float]], str]:
+    ) -> tuple[float, date, list[tuple[date, float]], list[tuple[date, float]], list[tuple[date, float]], str]:
         yahoo_sym = urllib.parse.quote(symbol.replace(".", "-"))
         raw: bytes | None = None
         last_err: ProviderError | None = None
@@ -1299,19 +1300,26 @@ class SecYahooProvider(PBProvider):
 
         timestamps = res.get("timestamp") or []
         closes = (res.get("indicators", {}).get("quote") or [{}])[0].get("close") or []
-        if price is None:
-            for ts, cl in zip(reversed(timestamps), reversed(closes)):
-                if cl is not None and cl > 0:
-                    price = float(cl)
-                    price_ts = ts
-                    break
+        prices: list[tuple[date, float]] = []
+        for ts, cl in zip(timestamps, closes):
+            if ts is not None and cl is not None and cl > 0:
+                dt = datetime.fromtimestamp(ts, tz=timezone.utc).date()
+                prices.append((dt, float(cl)))
+        prices.sort(key=lambda p: p[0])
+
+        if price is None and prices:
+            price_dt_fallback, price = prices[-1]
+            price_ts = None
+        else:
+            price_dt_fallback = datetime.now(timezone.utc).date()
+
         if price is None or float(price) <= 0:
             raise ProviderError(f"Unable to determine current market price for {symbol}.")
 
         price_dt = (
             datetime.fromtimestamp(price_ts, tz=timezone.utc).date()
             if price_ts
-            else datetime.now(timezone.utc).date()
+            else price_dt_fallback
         )
 
         divs_raw = res.get("events", {}).get("dividends") or {}
@@ -1335,7 +1343,7 @@ class SecYahooProvider(PBProvider):
                 splits.append((dt, float(num) / float(den)))
         splits.sort(key=lambda s: s[0])
 
-        return float(price), price_dt, dividends, splits, currency
+        return float(price), price_dt, prices, dividends, splits, currency
 
     def _fetch_nasdaq_json(self, url: str) -> dict[str, Any] | None:
         req = urllib.request.Request(
@@ -1520,8 +1528,8 @@ class SecYahooProvider(PBProvider):
         facts_raw = self._http_get(facts_url, self.sec_user_agent)
         company_facts = json.loads(facts_raw.decode("utf-8"))
 
-        current_price, price_dt, dividends, splits, currency = self._fetch_yahoo_quote_dividends_splits(
-            ticker
+        current_price, price_dt, weekly_prices, dividends, splits, currency = (
+            self._fetch_yahoo_quote_dividends_splits(ticker)
         )
         bvps_records = build_bvps_records(company_facts, splits, cik=cik)
         if not bvps_records:
@@ -1717,6 +1725,104 @@ class SecYahooProvider(PBProvider):
                 f"latest quarterly BPS as of {latest_q_dt.isoformat()} is ${latest_q_bps:.2f}."
             )
 
+        # Build up to 10-year historical Penman timeline (annual fiscal year-ends + Today)
+        price_dates = [d for d, _ in weekly_prices]
+
+        def find_nearest_price(target: date) -> float | None:
+            if not price_dates:
+                return None
+            idx = bisect.bisect_left(price_dates, target)
+            best: tuple[int, float] | None = None
+            for cand in (idx - 1, idx, idx + 1):
+                if 0 <= cand < len(price_dates):
+                    gap = abs((price_dates[cand] - target).days)
+                    if gap <= 21 and (best is None or gap < best[0]):
+                        best = (gap, weekly_prices[cand][1])
+            return best[1] if best else None
+
+        timeline_fy_ends = sorted_fy_ends[-10:]
+        annual_rows: list[dict[str, Any]] = []
+        for idx_fy, fy_end in enumerate(timeline_fy_ends):
+            prev_end = (
+                timeline_fy_ends[idx_fy - 1]
+                if idx_fy > 0
+                else (
+                    sorted_fy_ends[-len(timeline_fy_ends) - 1]
+                    if len(sorted_fy_ends) > len(timeline_fy_ends)
+                    else fy_end - timedelta(days=365)
+                )
+            )
+            bps_rec = find_nearest_bps_record(fy_end)
+            eps_val, _ = annual_eps_records[fy_end]
+            fy_div_sum = sum(amt for div_dt, amt in dividends if prev_end < div_dt <= fy_end)
+            annual_rows.append(
+                {
+                    "fy_end": fy_end,
+                    "label": f"FY{fy_end.year}",
+                    "bps": bps_rec["bvps"] if bps_rec else None,
+                    "eps": eps_val,
+                    "dps": fy_div_sum,
+                    "price": find_nearest_price(fy_end),
+                }
+            )
+
+        historical_timeline: list[HistoricalTimelinePoint] = []
+        f1, f2 = forecasts[0], forecasts[1]
+        for idx_fy, row in enumerate(annual_rows):
+            is_last_fy = idx_fy == len(annual_rows) - 1
+            # Avoid duplicating the anchor FY when Today is within 120 days of FY-end
+            if is_last_fy and (price_dt - row["fy_end"]).days <= 120:
+                continue
+            if row["price"] is None or row["bps"] is None or row["price"] <= 0:
+                continue
+
+            if idx_fy + 2 < len(annual_rows):
+                y1_row = annual_rows[idx_fy + 1]
+                y2_row = annual_rows[idx_fy + 2]
+                e1, d1 = y1_row["eps"], y1_row["dps"]
+                e2, d2 = y2_row["eps"], y2_row["dps"]
+                basis_tag = "realized"
+            elif idx_fy + 1 < len(annual_rows):
+                y1_row = annual_rows[idx_fy + 1]
+                e1, d1 = y1_row["eps"], y1_row["dps"]
+                e2, d2 = f1.eps, f1.dps
+                basis_tag = "mixed"
+            else:
+                e1, d1 = f1.eps, f1.dps
+                e2, d2 = f2.eps, f2.dps
+                basis_tag = "forecast"
+
+            historical_timeline.append(
+                HistoricalTimelinePoint(
+                    label=row["label"],
+                    date=row["fy_end"].isoformat(),
+                    price=row["price"],
+                    b0=row["bps"],
+                    eps1=e1,
+                    dps1=d1,
+                    eps2=e2,
+                    dps2=d2,
+                    is_current=False,
+                    basis=basis_tag,
+                )
+            )
+
+        # Always append Today's live point using current price, anchor B0, and live forward forecasts
+        historical_timeline.append(
+            HistoricalTimelinePoint(
+                label="Today",
+                date=price_dt.isoformat(),
+                price=current_price,
+                b0=anchor_bps,
+                eps1=f1.eps,
+                dps1=f1.dps,
+                eps2=f2.eps,
+                dps2=f2.dps,
+                is_current=True,
+                basis="forecast",
+            )
+        )
+
         inputs = ValuationInputs(
             symbol=ticker,
             name=company["name"],
@@ -1729,6 +1835,7 @@ class SecYahooProvider(PBProvider):
             historical=historical,
             forecasts=forecasts,
             quarterly_estimates=quarterly_est[:4],
+            historical_timeline=historical_timeline,
             latest_quarterly_bps=latest_q_bps,
             latest_quarterly_bps_date=latest_q_dt.isoformat(),
             price_source=price_source,

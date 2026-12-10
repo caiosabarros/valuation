@@ -321,5 +321,350 @@
     }
   }
 
+  /**
+   * Full-filled two-area stacked SVG timeline showing Anchored No-Growth Value vs.
+   * Speculative Growth over time (either as 100% Share of Price or $ per Share).
+   */
+  class ValuationHistoryChart {
+    constructor(containerEl, tooltipEl) {
+      this.container = containerEl;
+      this.tooltip = tooltipEl;
+      this.items = [];
+      this.mode = "percent"; // "percent" | "dollars"
+
+      this._resizeObserver = new ResizeObserver(() => {
+        if (this.items.length > 0) this.render(this.items, this.mode);
+      });
+      this._resizeObserver.observe(this.container);
+    }
+
+    clear() {
+      this.items = [];
+      this.container.innerHTML = "";
+      this.tooltip.hidden = true;
+    }
+
+    render(items, mode) {
+      this.items = items || [];
+      this.mode = mode || this.mode || "percent";
+      this.container.innerHTML = "";
+      this.tooltip.hidden = true;
+
+      if (this.items.length < 2) return;
+
+      const rect = this.container.getBoundingClientRect();
+      const width = Math.max(320, Math.floor(rect.width));
+      const height = Math.max(240, Math.floor(rect.height));
+
+      const pad = { top: 18, right: 20, bottom: 34, left: 54 };
+      const plotW = width - pad.left - pad.right;
+      const plotH = height - pad.top - pad.bottom;
+      const baseY = pad.top + plotH;
+
+      const n = this.items.length;
+      const xOf = (idx) => pad.left + (idx / (n - 1)) * plotW;
+
+      let yMax;
+      let yTicks;
+      if (this.mode === "percent") {
+        yMax = 100;
+        yTicks = [0, 25, 50, 75, 100];
+      } else {
+        const maxDollar = Math.max(
+          ...this.items.map((d) => Math.max(d.price || 0, d.noGrowthValue || 0)),
+          1
+        );
+        const scale = niceTicks(0, maxDollar * 1.08, 5);
+        yMax = scale.max || maxDollar;
+        yTicks = scale.ticks;
+      }
+
+      const yOf = (val) => pad.top + plotH - (val / (yMax || 1)) * plotH;
+
+      const svg = el("svg", {
+        viewBox: `0 0 ${width} ${height}`,
+        role: "img",
+        "aria-label": "Historical share of anchored no-growth value versus speculative growth",
+      });
+
+      const coords = this.items.map((item, idx) => {
+        const x = xOf(idx);
+        if (this.mode === "percent") {
+          const rawAnchoredPct = item.price > 0 ? (item.noGrowthValue / item.price) * 100 : 0;
+          const anchoredClamped = Math.max(0, Math.min(100, rawAnchoredPct));
+          return {
+            x,
+            yBottom: baseY,
+            ySplit: yOf(anchoredClamped),
+            yTop: yOf(100),
+            isDiscount: item.speculativeGrowthValue < 0,
+            item,
+          };
+        }
+
+        const priceVal = Math.max(0, item.price);
+        const anchoredVal = Math.max(0, Math.min(priceVal, item.noGrowthValue));
+        return {
+          x,
+          yBottom: baseY,
+          ySplit: yOf(anchoredVal),
+          yTop: yOf(priceVal),
+          yNgExact: yOf(Math.max(0, item.noGrowthValue)),
+          isDiscount: item.speculativeGrowthValue < 0,
+          item,
+        };
+      });
+
+      // Build full-filled bottom polygon (Anchored No-Growth Value)
+      const splitLine = coords
+        .map((c, i) => `${i === 0 ? "M" : "L"}${c.x.toFixed(2)},${c.ySplit.toFixed(2)}`)
+        .join(" ");
+      const anchoredArea =
+        `${splitLine} L${coords[n - 1].x.toFixed(2)},${baseY.toFixed(2)} ` +
+        `L${coords[0].x.toFixed(2)},${baseY.toFixed(2)} Z`;
+
+      // Build full-filled top polygon (Speculative Growth)
+      const topForward = coords
+        .map((c, i) => `${i === 0 ? "M" : "L"}${c.x.toFixed(2)},${c.yTop.toFixed(2)}`)
+        .join(" ");
+      const splitReverse = [...coords]
+        .reverse()
+        .map((c) => `L${c.x.toFixed(2)},${c.ySplit.toFixed(2)}`)
+        .join(" ");
+      const specArea = `${topForward} ${splitReverse} Z`;
+
+      // Two full-filled contrasting areas
+      svg.appendChild(
+        el("path", {
+          d: anchoredArea,
+          fill: "#2563eb",
+          "fill-opacity": "0.84",
+        })
+      );
+      svg.appendChild(
+        el("path", {
+          d: specArea,
+          fill: "#f59e0b",
+          "fill-opacity": "0.80",
+        })
+      );
+
+      // Crisp horizontal gridlines & Y-axis labels
+      const gridGroup = el("g");
+      for (const tick of yTicks) {
+        const y = yOf(tick);
+        gridGroup.appendChild(
+          el("line", {
+            x1: pad.left,
+            y1: y,
+            x2: width - pad.right,
+            y2: y,
+            stroke: tick === 50 && this.mode === "percent" ? "rgba(255,255,255,0.65)" : "rgba(15,23,42,0.12)",
+            "stroke-width": tick === 50 && this.mode === "percent" ? "1.25" : "1",
+            "stroke-dasharray": tick === 0 || tick === yMax ? "" : "3 3",
+          })
+        );
+        const label =
+          this.mode === "percent"
+            ? `${tick}%`
+            : tick >= 1000
+            ? `$${(tick / 1000).toFixed(1)}k`
+            : `$${tick.toFixed(0)}`;
+        gridGroup.appendChild(
+          el(
+            "text",
+            {
+              x: pad.left - 10,
+              y: y + 4,
+              "text-anchor": "end",
+              fill: "#64748b",
+              "font-size": "11",
+              "font-family": "ui-monospace, SFMono-Regular, Menlo, monospace",
+            },
+            label
+          )
+        );
+      }
+      svg.appendChild(gridGroup);
+
+      // Clean white boundary stroke between Anchored & Speculative areas
+      svg.appendChild(
+        el("path", {
+          d: splitLine,
+          fill: "none",
+          stroke: "#ffffff",
+          "stroke-width": "2",
+          "stroke-linejoin": "round",
+        })
+      );
+
+      // In dollars mode, draw dark navy stock-price border along the top edge
+      if (this.mode === "dollars") {
+        svg.appendChild(
+          el("path", {
+            d: topForward,
+            fill: "none",
+            stroke: "#0f172a",
+            "stroke-width": "2",
+            "stroke-linejoin": "round",
+          })
+        );
+      }
+
+      // Subtle data point dots on boundary
+      const dotsGroup = el("g");
+      for (const c of coords) {
+        dotsGroup.appendChild(
+          el("circle", {
+            cx: c.x.toFixed(2),
+            cy: c.ySplit.toFixed(2),
+            r: c.item.isCurrent ? "4.5" : "3",
+            fill: c.isDiscount ? "#059669" : "#ffffff",
+            stroke: c.isDiscount ? "#ffffff" : "#1d4ed8",
+            "stroke-width": "1.75",
+          })
+        );
+      }
+      svg.appendChild(dotsGroup);
+
+      // X-axis year labels (skip intermediate labels on very narrow screens)
+      const maxLabels = Math.max(4, Math.floor(plotW / 58));
+      const step = Math.max(1, Math.ceil(n / maxLabels));
+      const xGroup = el("g");
+      coords.forEach((c, idx) => {
+        if (idx !== 0 && idx !== n - 1 && idx % step !== 0) return;
+        const shortLbl = c.item.label.startsWith("FY20")
+          ? `'${c.item.label.slice(4)}`
+          : c.item.label;
+        xGroup.appendChild(
+          el(
+            "text",
+            {
+              x: c.x.toFixed(2),
+              y: height - 10,
+              "text-anchor": "middle",
+              fill: c.item.isCurrent ? "#0f172a" : "#64748b",
+              "font-weight": c.item.isCurrent ? "700" : "500",
+              "font-size": "11",
+              "font-family": "ui-monospace, SFMono-Regular, Menlo, monospace",
+            },
+            n <= 8 ? c.item.label : shortLbl
+          )
+        );
+      });
+      svg.appendChild(xGroup);
+
+      // Interactive hover crosshair & focus marker
+      const crosshair = el("line", {
+        x1: 0,
+        y1: pad.top,
+        x2: 0,
+        y2: baseY,
+        stroke: "#0f172a",
+        "stroke-width": "1.25",
+        "stroke-dasharray": "3 3",
+        visibility: "hidden",
+      });
+      const focusDot = el("circle", {
+        cx: 0,
+        cy: 0,
+        r: "5.5",
+        fill: "#0f172a",
+        stroke: "#ffffff",
+        "stroke-width": "2",
+        visibility: "hidden",
+      });
+      svg.appendChild(crosshair);
+      svg.appendChild(focusDot);
+
+      const hitRect = el("rect", {
+        x: pad.left,
+        y: pad.top,
+        width: plotW,
+        height: plotH,
+        fill: "transparent",
+        style: "cursor: crosshair;",
+      });
+
+      const fmtUsd = (v, signed) => {
+        const abs = Math.abs(v).toFixed(2);
+        if (v < 0) return `-$${abs}`;
+        return signed ? `+$${abs}` : `$${abs}`;
+      };
+
+      const showAtClientX = (clientX) => {
+        const svgRect = svg.getBoundingClientRect();
+        const relX = Math.max(pad.left, Math.min(width - pad.right, clientX - svgRect.left));
+
+        let best = coords[0];
+        let bestDist = Math.abs(coords[0].x - relX);
+        for (let i = 1; i < coords.length; i++) {
+          const dist = Math.abs(coords[i].x - relX);
+          if (dist < bestDist) {
+            best = coords[i];
+            bestDist = dist;
+          }
+        }
+
+        crosshair.setAttribute("x1", best.x.toFixed(2));
+        crosshair.setAttribute("x2", best.x.toFixed(2));
+        crosshair.setAttribute("visibility", "visible");
+
+        focusDot.setAttribute("cx", best.x.toFixed(2));
+        focusDot.setAttribute("cy", best.ySplit.toFixed(2));
+        focusDot.setAttribute("visibility", "visible");
+
+        const d = best.item;
+        const ngPct = d.price > 0 ? ((d.noGrowthValue / d.price) * 100).toFixed(1) : "0.0";
+        const specPct = d.price > 0 ? ((d.speculativeGrowthValue / d.price) * 100).toFixed(1) : "0.0";
+        const gLabel =
+          typeof d.impliedGrowthRate === "number"
+            ? `${(d.impliedGrowthRate * 100).toFixed(2)}%`
+            : "N/A";
+        const basisLabel =
+          d.basis === "realized"
+            ? "Realized 10-K earnings"
+            : d.basis === "mixed"
+            ? "1Y realized + 1Y consensus"
+            : "Live forward consensus";
+
+        this.tooltip.innerHTML =
+          `<div class="tt-date">${d.label} &middot; ${d.date} (${basisLabel})</div>` +
+          `<div class="tt-pb">Price ${fmtUsd(d.price)}</div>` +
+          `<div class="tt-sub"><span style="color:#93c5fd">&#9632;</span> Anchored V<sub>0</sub><sup>NG</sup>: ${fmtUsd(d.noGrowthValue)} (${ngPct}%)</div>` +
+          `<div class="tt-sub"><span style="color:#fcd34d">&#9632;</span> ${
+            d.speculativeGrowthValue < 0 ? "Discount" : "Speculative"
+          }: ${fmtUsd(d.speculativeGrowthValue, true)} (${specPct}%)</div>` +
+          `<div class="tt-sub">Implied g: <strong>${gLabel}</strong></div>`;
+        this.tooltip.hidden = false;
+
+        const stageRect = this.container.parentElement.getBoundingClientRect();
+        const ttW = this.tooltip.offsetWidth;
+        const ttH = this.tooltip.offsetHeight;
+        let left = best.x + 20;
+        if (left + ttW > stageRect.width - 12) {
+          left = best.x - ttW - 14;
+        }
+        let top = Math.min(best.ySplit, stageRect.height - ttH - 12);
+        top = Math.max(10, top - ttH / 3);
+        this.tooltip.style.left = `${Math.max(10, left)}px`;
+        this.tooltip.style.top = `${top}px`;
+      };
+
+      const hideHover = () => {
+        crosshair.setAttribute("visibility", "hidden");
+        focusDot.setAttribute("visibility", "hidden");
+        this.tooltip.hidden = true;
+      };
+
+      hitRect.addEventListener("pointermove", (e) => showAtClientX(e.clientX));
+      hitRect.addEventListener("pointerleave", hideHover);
+
+      svg.appendChild(hitRect);
+      this.container.appendChild(svg);
+    }
+  }
+
   window.PBLineChart = PBLineChart;
+  window.ValuationHistoryChart = ValuationHistoryChart;
 })();

@@ -17,6 +17,7 @@
     isEdited: false,
     epsBasis: "street", // "street" | "gaap_ratio" | "deduct_sbc" | "custom"
     showRawTable: false,
+    historyMode: "percent", // "percent" | "dollars"
     searchResults: [],
     highlightedIndex: -1,
     searchTimer: null,
@@ -66,6 +67,13 @@
 
   const decompBarEl = document.getElementById("val-decomp-bar");
   const decompLegendEl = document.getElementById("val-decomp-legend");
+  const historySummaryEl = document.getElementById("val-history-summary");
+  const historySpanEl = document.getElementById("val-history-span");
+  const historyEmptyEl = document.getElementById("val-history-empty");
+  const historyEmptyBodyEl = document.getElementById("val-history-empty-body");
+  const historyChartEl = document.getElementById("val-history-chart");
+  const historyTooltipEl = document.getElementById("val-history-tooltip");
+  const historyModeButtons = Array.from(document.querySelectorAll("[data-history-mode]"));
   const proformaTableEl = document.getElementById("val-proforma-table");
   const quarterlyStripEl = document.getElementById("val-quarterly-strip");
   const resetEditsBtn = document.getElementById("val-reset-edits-btn");
@@ -77,6 +85,11 @@
   const providerEl = document.getElementById("val-provider");
 
   if (!searchInput) return;
+
+  const historyChart =
+    historyChartEl && window.ValuationHistoryChart
+      ? new window.ValuationHistoryChart(historyChartEl, historyTooltipEl)
+      : null;
 
   /* ---------------- Penman Chapter 3 Pure Math (mirrors api/_providers/penman.py) ---------------- */
   function computePenmanCh3(price, b0, eps1, dps1, eps2, dps2, r) {
@@ -256,6 +269,7 @@
     renderGaapCheckBar(rep);
     renderRawNumbersTable(rep);
     renderDecomposition(calc);
+    renderHistoricalTimeline(rep);
     renderProFormaTable(rep, calc);
     renderBreakdown(calc, rep);
     renderSensitivity(rep);
@@ -443,6 +457,90 @@
         );
       })
       .join("");
+  }
+
+  function renderHistoricalTimeline(rep) {
+    if (!historyChart) return;
+    const rawTimeline = rep.historicalTimeline || [];
+
+    for (const btn of historyModeButtons) {
+      btn.classList.toggle("is-active", btn.dataset.historyMode === state.historyMode);
+    }
+
+    if (rawTimeline.length < 2) {
+      historyChart.clear();
+      if (historyEmptyEl) historyEmptyEl.hidden = false;
+      if (historyEmptyBodyEl) {
+        historyEmptyBodyEl.textContent =
+          rawTimeline.length === 1
+            ? "Recent IPO / limited SEC history: only today's valuation snapshot is available so far."
+            : "At least 2 annual SEC 10-K periods are needed to draw a historical composition timeline.";
+      }
+      if (historySummaryEl) historySummaryEl.textContent = "Limited history available for this security";
+      if (historySpanEl) historySpanEl.textContent = "";
+      return;
+    }
+
+    if (historyEmptyEl) historyEmptyEl.hidden = true;
+
+    // Recompute every historical point live at the user's current hurdle rate r
+    // (and reflect any edited eps1/eps2/dps1/dps2 on the Today point!)
+    const series = rawTimeline.map((pt) => {
+      const e1 = pt.isCurrent ? state.eps1 : pt.eps1;
+      const d1 = pt.isCurrent ? state.dps1 : pt.dps1;
+      const e2 = pt.isCurrent ? state.eps2 : pt.eps2;
+      const d2 = pt.isCurrent ? state.dps2 : pt.dps2;
+      const calc = computePenmanCh3(pt.price, pt.b0, e1, d1, e2, d2, state.r);
+      return {
+        label: pt.label,
+        date: pt.date,
+        price: pt.price,
+        noGrowthValue: calc.noGrowthValue,
+        speculativeGrowthValue: calc.speculativeGrowth,
+        speculativeGrowthPct: calc.specGrowthPct,
+        impliedGrowthRate: calc.impliedG,
+        isCurrent: pt.isCurrent,
+        basis: pt.basis,
+      };
+    });
+
+    // Compute average speculative share vs. today for instant insight
+    const pastPoints = series.filter((s) => !s.isCurrent && typeof s.speculativeGrowthPct === "number");
+    const todayPt = series[series.length - 1];
+    const avgSpec =
+      pastPoints.length > 0
+        ? pastPoints.reduce((acc, s) => acc + s.speculativeGrowthPct, 0) / pastPoints.length
+        : null;
+    const todaySpec = todayPt && typeof todayPt.speculativeGrowthPct === "number" ? todayPt.speculativeGrowthPct : null;
+
+    if (historySummaryEl) {
+      if (avgSpec !== null && todaySpec !== null) {
+        const diffPp = (todaySpec - avgSpec) * 100;
+        const trendNote =
+          diffPp > 5
+            ? `(+${diffPp.toFixed(1)}pp more speculative than avg)`
+            : diffPp < -5
+            ? `(${diffPp.toFixed(1)}pp less speculative than avg)`
+            : "(in line with historical avg)";
+        historySummaryEl.textContent = `Historical Avg Speculative: ${(avgSpec * 100).toFixed(
+          1
+        )}% · Today: ${(todaySpec * 100).toFixed(1)}% ${trendNote}`;
+      } else {
+        historySummaryEl.textContent = `Composition across ${series.length} periods at r = ${(state.r * 100).toFixed(1)}%`;
+      }
+    }
+
+    if (historySpanEl) {
+      const firstLbl = series[0].label;
+      const lastLbl = series[series.length - 1].label;
+      const yearsCount = series.length;
+      historySpanEl.textContent =
+        yearsCount < 9
+          ? `${firstLbl}–${lastLbl} (${yearsCount} periods · partial history)`
+          : `${firstLbl}–${lastLbl} (${yearsCount} periods)`;
+    }
+
+    historyChart.render(series, state.historyMode);
   }
 
   function renderProFormaTable(rep, calc) {
@@ -1236,6 +1334,16 @@
     state.isEdited = false;
     setRequiredReturnPct(10.0, true);
   });
+
+  for (const btn of historyModeButtons) {
+    btn.addEventListener("click", () => {
+      const mode = btn.dataset.historyMode;
+      if (mode && mode !== state.historyMode) {
+        state.historyMode = mode;
+        if (state.report) renderHistoricalTimeline(state.report);
+      }
+    });
+  }
 
   for (const btn of quickPickButtons) {
     btn.addEventListener("click", () => {

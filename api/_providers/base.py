@@ -235,6 +235,34 @@ class GaapCheck:
         }
 
 
+@dataclass(frozen=True)
+class HistoricalTimelinePoint:
+    label: str
+    date: str
+    price: float
+    b0: float
+    eps1: float
+    dps1: float
+    eps2: float
+    dps2: float
+    is_current: bool = False
+    basis: str = "realized"  # "realized" | "mixed" | "forecast"
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "label": self.label,
+            "date": self.date,
+            "price": round(self.price, 2),
+            "b0": round(self.b0, 2),
+            "eps1": round(self.eps1, 2),
+            "dps1": round(self.dps1, 2),
+            "eps2": round(self.eps2, 2),
+            "dps2": round(self.dps2, 2),
+            "isCurrent": self.is_current,
+            "basis": self.basis,
+        }
+
+
 @dataclass
 class ValuationInputs:
     symbol: str
@@ -248,6 +276,7 @@ class ValuationInputs:
     historical: list[HistoricalYear] = field(default_factory=list)
     forecasts: list[ForecastYear] = field(default_factory=list)
     quarterly_estimates: list[QuarterlyEstimate] = field(default_factory=list)
+    historical_timeline: list[HistoricalTimelinePoint] = field(default_factory=list)
     latest_quarterly_bps: float | None = None
     latest_quarterly_bps_date: str | None = None
     price_source: SourceRef | None = None
@@ -287,6 +316,7 @@ class ValuationInputs:
             "historical": [h.to_dict() for h in self.historical],
             "forecasts": [f.to_dict() for f in self.forecasts],
             "quarterlyEstimates": [q.to_dict() for q in self.quarterly_estimates],
+            "historicalTimeline": [pt.to_dict() for pt in self.historical_timeline],
             "notes": self.notes,
         }
 
