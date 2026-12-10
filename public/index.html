@@ -580,11 +580,11 @@
 
                 <div class="def-card">
                   <span class="def-term">r &mdash; Required Rate of Return (Hurdle Rate)</span>
-                  <code class="formula-eq">r &approx; r<sub>f</sub> (10Y Treasury) + Equity Risk Premium</code>
+                  <code class="formula-eq">r = r<sub>f</sub> (10Y Treasury, ~4&ndash;5%) + Equity Risk Premium (~5&ndash;6%) &approx; 10%</code>
                   <p>
-                    The <strong>hurdle rate</strong> — the minimum annual return you demand to compensate for equity risk
-                    (defaults to <strong>10.0%</strong>, editable live). Because equity capital isn't free, the firm must
-                    earn at least <code>r &times; B<sub>t&minus;1</sub></code> each year just to break even on its cost of capital.
+                    The <strong>hurdle rate</strong> — the minimum annual return you demand to hold a stock instead of a
+                    risk-free bond. Defaults to <strong>10.0%</strong> (risk-free rate plus an assumed 5&ndash;6% average
+                    equity risk premium) and is editable live to match each company's risk profile.
                   </p>
                 </div>
 
@@ -782,6 +782,131 @@
                 no company can perpetually outgrow the economy's long-run nominal GDP rate (~4%–5%). Paying $50.00 here
                 means half the stock price ($25.27) is speculative growth requiring <strong>6.50% annual residual earnings growth forever</strong>
                 — a clear signal to challenge whether the business's competitive advantage can truly sustain that pace.
+              </p>
+            </div>
+          </div>
+
+          <!-- Didactic Guide: Why r = 10% & How Changing r Impacts Value -->
+          <div class="panel-card about-section">
+            <div class="panel-card-header">
+              <div>
+                <p class="eyebrow">Deep Dive &middot; Intuition</p>
+                <h2>Why Is the Default Hurdle Rate 10% &mdash; and How Does Changing It Shift Value?</h2>
+              </div>
+              <span class="panel-hint">Risk (r) vs. Growth (g)</span>
+            </div>
+            <div class="about-body">
+              <p>
+                Whenever you buy a stock, you give up the safe return you could have earned in a government bond.
+                The <strong>hurdle rate (r)</strong> captures that opportunity cost in two parts:
+              </p>
+
+              <div class="hurdle-equation-strip">
+                <div class="hurdle-part">
+                  <span class="stat-label">Risk-Free Rate (r<sub>f</sub>)</span>
+                  <strong>~4% &ndash; 5%</strong>
+                  <span class="stat-meta">10-Year US Treasury yield</span>
+                </div>
+                <span class="hurdle-op" aria-hidden="true">+</span>
+                <div class="hurdle-part">
+                  <span class="stat-label">Equity Risk Premium</span>
+                  <strong>~5% &ndash; 6%</strong>
+                  <span class="stat-meta">Historical average stock premium</span>
+                </div>
+                <span class="hurdle-op" aria-hidden="true">=</span>
+                <div class="hurdle-part hurdle-part-accent">
+                  <span class="stat-label">Default Hurdle Rate (r)</span>
+                  <strong>10.0%</strong>
+                  <span class="stat-meta">Baseline for an average company</span>
+                </div>
+              </div>
+
+              <p>
+                Because every company carries different business and financial risk, <strong>10.0% is only a starting point</strong> —
+                not a universal truth. For a stable, predictable business you might test <strong>8%&ndash;9%</strong>; for a
+                cyclical, heavily indebted, or uncertain business you should demand <strong>11%&ndash;12%+</strong>.
+              </p>
+
+              <div class="derivation-box">
+                <span class="formula-step">Why Changing r Moves Both Anchored Value and Speculative Growth (The Double Effect):</span>
+                <ol class="derivation-list">
+                  <li>
+                    <strong>It raises the bar on every dollar of book equity:</strong>
+                    A higher hurdle rate increases the capital charge (<code>r &times; B<sub>t&minus;1</sub></code>), which directly
+                    <em>shrinks</em> Residual Earnings (<code>RE<sub>t</sub> = EPS<sub>t</sub> &minus; r &times; B<sub>t&minus;1</sub></code>).
+                    The company has to earn more just to clear your required return.
+                  </li>
+                  <li>
+                    <strong>It discounts future residual earnings more heavily:</strong>
+                    A higher <code>r</code> reduces the present value of every future dollar and shrinks the no-growth
+                    capitalization multiple (<code>1 / r</code> falls from <code>12.5x</code> at 8% to <code>8.3x</code> at 12%).
+                  </li>
+                  <li>
+                    <strong>Anchored value shrinks &rarr; speculative growth expands:</strong>
+                    Since the stock's actual market price (<code>P<sub>0</sub></code>) is fixed by the market, lowering
+                    No-Growth Value (<code>V<sub>0</sub><sup>NG</sup></code>) forces the gap
+                    (<code>Speculative Growth = P<sub>0</sub> &minus; V<sub>0</sub><sup>NG</sup></code>) to grow larger —
+                    meaning the company now needs a <strong>higher implied growth rate (g)</strong> to justify the exact same price.
+                  </li>
+                </ol>
+              </div>
+
+              <p>
+                Look at what happens to the exact same <strong>$50.00 stock</strong> from the worked example above when you
+                change <em>only</em> your required return <strong>r</strong> (holding book value, earnings, and dividends completely unchanged):
+              </p>
+
+              <div class="table-wrap about-table-wrap">
+                <table class="data-table compact-table">
+                  <thead>
+                    <tr>
+                      <th class="col-left">Hurdle Rate (r)</th>
+                      <th>Y1 / Y2 Charge</th>
+                      <th>Y1 / Y2 RE</th>
+                      <th>No-Growth Value (V<sub>0</sub><sup>NG</sup>)</th>
+                      <th>Speculative Growth</th>
+                      <th>Implied g</th>
+                      <th class="col-left">What It Tells You</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td class="col-left"><strong>8.0%</strong> <span class="col-sub">Lower risk / defensive</span></td>
+                      <td>$0.80 / $0.93</td>
+                      <td>$1.40 / $1.73</td>
+                      <td><strong>$31.34</strong></td>
+                      <td>+$18.66 <span class="col-sub">37.3% of P<sub>0</sub></span></td>
+                      <td class="val-pos"><strong>3.86%</strong></td>
+                      <td class="raw-detail">Below ~4&ndash;5% US nominal GDP &mdash; market expectations look achievable.</td>
+                    </tr>
+                    <tr class="row-active-r">
+                      <td class="col-left"><strong>10.0%</strong> <span class="col-sub">Default (r<sub>f</sub> + 5&ndash;6% ERP)</span></td>
+                      <td>$1.00 / $1.16</td>
+                      <td>$1.20 / $1.50</td>
+                      <td><strong>$24.73</strong></td>
+                      <td>+$25.27 <span class="col-sub">50.5% of P<sub>0</sub></span></td>
+                      <td class="val-warn"><strong>6.50%</strong></td>
+                      <td class="raw-detail">Above GDP &mdash; half the price is a bet on above-economy growth.</td>
+                    </tr>
+                    <tr>
+                      <td class="col-left"><strong>12.0%</strong> <span class="col-sub">Higher risk / cyclical</span></td>
+                      <td>$1.20 / $1.39</td>
+                      <td>$1.00 / $1.27</td>
+                      <td><strong>$20.33</strong></td>
+                      <td>+$29.67 <span class="col-sub">59.4% of P<sub>0</sub></span></td>
+                      <td class="val-neg"><strong>9.11%</strong></td>
+                      <td class="raw-detail">More than double GDP &mdash; priced aggressively for sustained high growth.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <p class="example-takeaway">
+                <strong>Key takeaway:</strong> Notice how a 2-percentage-point increase in your hurdle rate (from 10% to 12%)
+                drops the company's anchored no-growth value by nearly 18% (from $24.73 to $20.33) and pushes required long-term
+                growth from 6.50% to 9.11%. That is why Penman urges investors to inspect the <strong>Sensitivity Table</strong>
+                in the Valuation tab rather than relying on a single point estimate: if a stock only looks attractive when you
+                assume an unrealistically low hurdle rate, the margin of safety isn't really there.
               </p>
             </div>
           </div>

@@ -1450,6 +1450,49 @@ a.owner-pill:hover {
   color: var(--accent);
 }
 
+.hurdle-equation-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 14px 0 16px;
+}
+
+.hurdle-part {
+  flex: 1;
+  min-width: 170px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hurdle-part strong {
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.hurdle-part-accent {
+  background: var(--accent-soft);
+  border-color: #bfdbfe;
+}
+
+.hurdle-part-accent strong {
+  color: var(--accent);
+}
+
+.hurdle-op {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-muted);
+  padding: 0 2px;
+}
+
 .formula-eq {
   display: block;
   padding: 8px 10px;
