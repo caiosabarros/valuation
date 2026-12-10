@@ -546,40 +546,111 @@
             </div>
           </div>
 
+          <!-- Key Financial Terms & Core Assumptions -->
+          <div class="panel-card about-section">
+            <div class="panel-card-header">
+              <div>
+                <p class="eyebrow">Definitions &amp; Assumptions</p>
+                <h2>Core Accounting Inputs, ROCE &amp; the Hurdle Rate (r)</h2>
+              </div>
+              <span class="panel-hint">Everything expressed per common share</span>
+            </div>
+            <div class="about-body">
+              <div class="def-grid">
+                <div class="def-card">
+                  <span class="def-term">BPS &mdash; Book Value Per Share (B<sub>t</sub>)</span>
+                  <code class="formula-eq">BPS = Common Stockholders' Equity &divide; Shares</code>
+                  <p>
+                    Measured in <strong>dollars per share</strong> (e.g., $10.00/share) — what shareholders own on the
+                    accounting balance sheet. Note the distinction from valuation ratios:
+                    <strong>P/B</strong> = P<sub>0</sub> &divide; B<sub>0</sub> (e.g., $50 &divide; $10 = 5.0x), and
+                    <strong>B/P</strong> = B<sub>0</sub> &divide; P<sub>0</sub> (e.g., $10 &divide; $50 = 20% of the price backed by book value).
+                  </p>
+                </div>
+
+                <div class="def-card">
+                  <span class="def-term">ROCE &mdash; Return on Common Equity</span>
+                  <code class="formula-eq">ROCE<sub>t</sub> = EPS<sub>t</sub> &divide; B<sub>t&minus;1</sub></code>
+                  <p>
+                    Measures how efficiently the company converts <strong>beginning-of-year</strong> shareholder equity
+                    (B<sub>t&minus;1</sub>) into net earnings (EPS<sub>t</sub>). For example, earning $2.20 per share on $10.00 of
+                    starting book value yields an ROCE of <strong>22.0%</strong>.
+                  </p>
+                </div>
+
+                <div class="def-card">
+                  <span class="def-term">r &mdash; Required Rate of Return (Hurdle Rate)</span>
+                  <code class="formula-eq">r &approx; r<sub>f</sub> (10Y Treasury) + Equity Risk Premium</code>
+                  <p>
+                    The <strong>hurdle rate</strong> — the minimum annual return you demand to compensate for equity risk
+                    (defaults to <strong>10.0%</strong>, editable live). Because equity capital isn't free, the firm must
+                    earn at least <code>r &times; B<sub>t&minus;1</sub></code> each year just to break even on its cost of capital.
+                  </p>
+                </div>
+
+                <div class="def-card">
+                  <span class="def-term">EPS &amp; DPS &mdash; Earnings &amp; Dividends Per Share</span>
+                  <code class="formula-eq">Clean Surplus: B<sub>t</sub> = B<sub>t&minus;1</sub> + EPS<sub>t</sub> &minus; DPS<sub>t</sub></code>
+                  <p>
+                    <strong>EPS</strong> is GAAP diluted earnings per share; <strong>DPS</strong> is cash dividends paid per
+                    share. Under clean-surplus accounting, earnings retained in the business (<code>EPS &minus; DPS</code>)
+                    increase next year's book value per share dollar-for-dollar.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <!-- Formulas Under the Hood -->
           <div class="panel-card about-section">
             <div class="panel-card-header">
               <div>
                 <p class="eyebrow">Under the Hood</p>
-                <h2>Exact Valuation Formulas</h2>
+                <h2>Exact Valuation Formulas &amp; How g Is Found</h2>
               </div>
-              <span class="panel-hint">2-Year Explicit Horizon &middot; Clean-Surplus Accounting</span>
+              <span class="panel-hint">2-Year Explicit Horizon &middot; Residual Earnings Model</span>
             </div>
             <div class="about-body">
               <div class="formula-grid">
                 <div class="formula-card">
-                  <span class="formula-step">1. Clean-Surplus Book Value</span>
-                  <code class="formula-eq">B<sub>t</sub> = B<sub>t&minus;1</sub> + EPS<sub>t</sub> &minus; DPS<sub>t</sub></code>
-                  <p>Retained earnings add to book value per share each year while dividends distribute capital back to shareholders.</p>
+                  <span class="formula-step">1. Residual Earnings (RE<sub>t</sub>)</span>
+                  <code class="formula-eq">RE<sub>t</sub> = EPS<sub>t</sub> &minus; (r &times; B<sub>t&minus;1</sub>) = (ROCE<sub>t</sub> &minus; r) &times; B<sub>t&minus;1</sub></code>
+                  <p>
+                    Profit generated <em>above</em> the hurdle rate (r) on starting equity. Because
+                    <code>RE<sub>t</sub> = (ROCE<sub>t</sub> &minus; r) &times; B<sub>t&minus;1</sub></code>, a company only
+                    creates value above book value when its <strong>ROCE exceeds the hurdle rate r</strong>.
+                  </p>
                 </div>
 
                 <div class="formula-card">
-                  <span class="formula-step">2. Residual Earnings (RE)</span>
-                  <code class="formula-eq">RE<sub>t</sub> = EPS<sub>t</sub> &minus; (r &times; B<sub>t&minus;1</sub>)</code>
-                  <p>Profit earned <em>above</em> the investors' required return (r) on beginning equity capital. Value is created only when ROCE &gt; r.</p>
+                  <span class="formula-step">2. No-Growth Value (V<sub>0</sub><sup>NG</sup>, assuming g = 0 after Year 2)</span>
+                  <code class="formula-eq">V<sub>0</sub><sup>NG</sup> = B<sub>0</sub> + RE<sub>1</sub>/(1+r) + RE<sub>2</sub>/(1+r)<sup>2</sup> + RE<sub>2</sub>/[r(1+r)<sup>2</sup>]</code>
+                  <code class="formula-eq">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= B<sub>0</sub> + RE<sub>1</sub>/(1+r) + RE<sub>2</sub>/[r(1+r)]</code>
+                  <p>
+                    Capitalizes Year 2 residual earnings as a flat perpetuity (<code>RE<sub>2</sub> / r</code>) discounted back 2
+                    years. This is what the stock is worth if residual earnings never grow again after Year 2.
+                  </p>
                 </div>
 
                 <div class="formula-card">
-                  <span class="formula-step">3. No-Growth Value (g = 0 after Year 2)</span>
-                  <code class="formula-eq">V<sub>0</sub><sup>NG</sup> = B<sub>0</sub> + RE<sub>1</sub>/(1+r) + RE<sub>2</sub>/(r(1+r))</code>
-                  <p>What the stock is worth if Year 2 residual earnings persist forever with zero further growth (combining PV(RE<sub>2</sub>) and continuing value RE<sub>2</sub> / [r(1+r)<sup>2</sup>]).</p>
+                  <span class="formula-step">3. Value of Speculative Growth</span>
+                  <code class="formula-eq">Speculative Growth = P<sub>0</sub> &minus; V<sub>0</sub><sup>NG</sup></code>
+                  <p>
+                    Splits the current market price (P<sub>0</sub>) into what is anchored by book value + near-term earnings
+                    (V<sub>0</sub><sup>NG</sup>) versus what you are paying strictly for growth <em>beyond</em> Year 2.
+                  </p>
                 </div>
 
                 <div class="formula-card">
-                  <span class="formula-step">4. Speculative Growth &amp; Implied g</span>
-                  <code class="formula-eq">Spec. Growth = P<sub>0</sub> &minus; V<sub>0</sub><sup>NG</sup></code>
-                  <code class="formula-eq">g = r &minus; RE<sub>2</sub> / [(P<sub>0</sub> &minus; B<sub>0</sub> &minus; RE<sub>1</sub>/(1+r))(1+r)]</code>
-                  <p>Any excess market price above V<sub>0</sub><sup>NG</sup> is speculative growth. Solving for g reveals the perpetual RE growth rate required to justify P<sub>0</sub>.</p>
+                  <span class="formula-step">4. Reverse-Engineering Implied Growth (g)</span>
+                  <code class="formula-eq">P<sub>0</sub> = B<sub>0</sub> + RE<sub>1</sub>/(1+r) + RE<sub>2</sub>/(1+r)<sup>2</sup> + RE<sub>2</sub>(1+g)/[(r&minus;g)(1+r)<sup>2</sup>]</code>
+                  <code class="formula-eq">&rArr; P<sub>0</sub> = B<sub>0</sub> + RE<sub>1</sub>/(1+r) + RE<sub>2</sub>/[(r&minus;g)(1+r)]</code>
+                  <code class="formula-eq">&rArr; g = r &minus; RE<sub>2</sub> / [(P<sub>0</sub> &minus; B<sub>0</sub> &minus; RE<sub>1</sub>/(1+r)) &times; (1+r)]</code>
+                  <p>
+                    Instead of guessing <em>g</em>, we set theoretical value equal to the market price P<sub>0</sub> and solve
+                    algebraically for the perpetual growth rate <strong>g</strong> (valid when RE<sub>2</sub> &gt; 0 and
+                    P<sub>0</sub> &gt; B<sub>0</sub> + PV(RE<sub>1</sub>)).
+                  </p>
                 </div>
               </div>
             </div>
@@ -599,8 +670,9 @@
             <div class="about-body">
               <p>
                 Modeled on Penman's Chapter 3 reverse-engineering exercises (such as his discussions of <strong>General Electric</strong>
-                and <strong>Cisco</strong>), suppose a mature business trades at <strong>P<sub>0</sub> = $50.00</strong> with
-                anchor book value <strong>B<sub>0</sub> = $10.00</strong> and an investor's required return of <strong>r = 10.0%</strong>:
+                and <strong>Cisco</strong>), suppose a company trades at <strong>P<sub>0</sub> = $50.00</strong> with
+                anchor book value <strong>B<sub>0</sub> = $10.00/share</strong> (a <strong>5.0x P/B</strong> ratio, meaning the
+                balance sheet backs <code>$10 / $50 = 20%</code> of the price) and a hurdle rate of <strong>r = 10.0%</strong>:
               </p>
 
               <div class="table-wrap about-table-wrap">
@@ -615,7 +687,7 @@
                   </thead>
                   <tbody>
                     <tr>
-                      <td>Book Value / Share (B<sub>t</sub>)</td>
+                      <td>Book Value / Share (B<sub>t</sub> = B<sub>t&minus;1</sub> + EPS<sub>t</sub> &minus; DPS<sub>t</sub>)</td>
                       <td>$10.00</td>
                       <td class="col-forecast">$11.60</td>
                       <td class="col-forecast">$13.60</td>
@@ -633,13 +705,19 @@
                       <td class="col-forecast">$0.66</td>
                     </tr>
                     <tr>
-                      <td>Capital Charge (10% &times; B<sub>t&minus;1</sub>)</td>
+                      <td>ROCE (EPS<sub>t</sub> &divide; B<sub>t&minus;1</sub>)</td>
+                      <td>—</td>
+                      <td class="col-forecast">22.0%</td>
+                      <td class="col-forecast">22.9%</td>
+                    </tr>
+                    <tr>
+                      <td>Capital Charge (10% hurdle &times; B<sub>t&minus;1</sub>)</td>
                       <td>—</td>
                       <td class="col-forecast">$1.00</td>
                       <td class="col-forecast">$1.16</td>
                     </tr>
                     <tr class="row-emphasis">
-                      <td>Residual Earnings (RE<sub>t</sub>)</td>
+                      <td>Residual Earnings (RE<sub>t</sub> = EPS<sub>t</sub> &minus; Charge)</td>
                       <td>—</td>
                       <td class="col-forecast">$1.20</td>
                       <td class="col-forecast">$1.50</td>
@@ -658,7 +736,7 @@
                 <div class="example-step">
                   <span class="stat-label">1. Continuing Value (g = 0)</span>
                   <strong>$12.40</strong>
-                  <span class="stat-meta">($1.50 / 0.10) &divide; 1.10<sup>2</sup></span>
+                  <span class="stat-meta">($1.50 &divide; 0.10) &divide; 1.10<sup>2</sup></span>
                 </div>
                 <div class="example-step">
                   <span class="stat-label">2. No-Growth Value (V<sub>0</sub><sup>NG</sup>)</span>
@@ -677,12 +755,69 @@
                 </div>
               </div>
 
+              <div class="derivation-box">
+                <span class="formula-step">How Implied g = 6.50% Is Solved Step by Step:</span>
+                <ol class="derivation-list">
+                  <li>
+                    <strong>Start with the remaining market price to explain after B<sub>0</sub> and Year 1:</strong>
+                    <code>A = P<sub>0</sub> &minus; B<sub>0</sub> &minus; PV(RE<sub>1</sub>) = $50.00 &minus; $10.00 &minus; $1.0909 = $38.9091</code>
+                  </li>
+                  <li>
+                    <strong>Set that remainder equal to Year 2+ residual earnings growing at rate g:</strong>
+                    <code>$38.9091 = RE<sub>2</sub> / [(r &minus; g)(1 + r)] = $1.50 / [(0.10 &minus; g) &times; 1.10]</code>
+                  </li>
+                  <li>
+                    <strong>Isolate (r &minus; g):</strong>
+                    <code>0.10 &minus; g = $1.50 / ($38.9091 &times; 1.10) = $1.50 / $42.80 = 0.03505 (3.50%)</code>
+                  </li>
+                  <li>
+                    <strong>Solve for g:</strong>
+                    <code>g = 10.00% &minus; 3.50% = <strong>6.50%</strong></code>
+                  </li>
+                </ol>
+              </div>
+
               <p class="example-takeaway">
                 <strong>How Penman interprets this:</strong> As Penman demonstrates with General Electric in Chapter 3,
                 no company can perpetually outgrow the economy's long-run nominal GDP rate (~4%–5%). Paying $50.00 here
                 means half the stock price ($25.27) is speculative growth requiring <strong>6.50% annual residual earnings growth forever</strong>
                 — a clear signal to challenge whether the business's competitive advantage can truly sustain that pace.
               </p>
+            </div>
+          </div>
+
+          <!-- Data Coverage, Horizons & Recent IPO Rules -->
+          <div class="panel-card about-section">
+            <div class="panel-card-header">
+              <div>
+                <p class="eyebrow">Data Windows &amp; Edge Cases</p>
+                <h2>How Much History Is Gathered &amp; How Recent IPOs Are Handled</h2>
+              </div>
+              <span class="panel-hint">Exact rules implemented in the backend</span>
+            </div>
+            <div class="about-body">
+              <div class="rules-grid">
+                <div class="rule-card">
+                  <h3>Indicators Tab (P/B History)</h3>
+                  <ul class="rule-list">
+                    <li><strong>Default window:</strong> <strong>10 years</strong> of weekly market prices (toggleable to <strong>5Y</strong> or <strong>15Y</strong>).</li>
+                    <li><strong>Balance sheets:</strong> Pulls every quarterly (<code>10-Q</code>) and annual (<code>10-K</code>) SEC filing over that window, forward-filling each quarter's split-adjusted BPS across weekly prices (max staleness 430 days).</li>
+                    <li><strong>Recent IPOs (e.g., 1 year public):</strong> Plots all available weekly points from the company's first SEC balance sheet forward — no minimum history is required.</li>
+                    <li><strong>Negative book value:</strong> Weeks where stockholders' equity is &le; $0 are omitted with a clear explanatory note (P/B is not meaningful when book value is negative).</li>
+                  </ul>
+                </div>
+
+                <div class="rule-card">
+                  <h3>Valuation Tab (Penman Chapter 3)</h3>
+                  <ul class="rule-list">
+                    <li><strong>Historical window:</strong> Up to the <strong>last 3 completed fiscal years</strong> (SEC <code>10-K</code> / <code>20-F</code>) for BPS, EPS, and DPS, anchored on the latest completed fiscal year-end B<sub>0</sub> so clean surplus aligns cleanly with Forward Year 1 without double-counting mid-year quarters.</li>
+                    <li><strong>Forward window:</strong> <strong>2 full forward fiscal years</strong> (<code>FY+1E</code>, <code>FY+2E</code>) of analyst consensus EPS + up to <strong>4 upcoming quarters</strong> as reference.</li>
+                    <li><strong>GAAP vs. Non-GAAP check:</strong> Compares the <strong>last 4 reported quarters</strong> of Street actual EPS against matching SEC TTM GAAP EPS, plus trailing 10-K after-tax SBC/share.</li>
+                    <li><strong>Companies 1–2 years post-IPO:</strong> Works automatically once at least <strong>1 annual 10-K/20-F</strong> is filed — the table shows 1 or 2 historical columns instead of 3 and runs the full 2-year forward model. If analyst coverage is missing, it falls back to trailing 10-K EPS (labeled editable).</li>
+                    <li><strong>Brand-new IPOs (&lt; 1 full fiscal year, no 10-K yet):</strong> Returns a clear message rather than guessing annualized earnings from a partial IPO quarter.</li>
+                  </ul>
+                </div>
+              </div>
             </div>
           </div>
 
